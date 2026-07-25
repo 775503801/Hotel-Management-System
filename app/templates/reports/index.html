@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block page_title %}التقارير والإحصائيات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-graph-up"></i> التقارير والإحصائيات</h1>
+    <p class="text-muted">تحليلات شاملة لأداء الفندق</p>
+</div>
+
+<!-- Quick Stats Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-cash-stack" style="font-size: 2rem; color: var(--accent-color);"></i>
+            <div class="stat-value">ريال</div>
+            <div class="stat-label">إيرادات اليوم</div>
+            <small class="text-muted">يتم حسابها تلقائياً</small>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-calendar-check" style="font-size: 2rem; color: #28a745;"></i>
+            <div class="stat-value">حجز</div>
+            <div class="stat-label">حجوزات نشطة</div>
+            <small class="text-muted">مؤكدة ومسجل دخول</small>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-house-door" style="font-size: 2rem; color: #17a2b8;"></i>
+            <div class="stat-value">%</div>
+            <div class="stat-label">معدل الإشغال</div>
+            <small class="text-muted">نسبة الغرف المشغولة</small>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-people" style="font-size: 2rem; color: #ffc107;"></i>
+            <div class="stat-value">عميل</div>
+            <div class="stat-label">إجمالي العملاء</div>
+            <small class="text-muted">مسجلين في النظام</small>
+        </div>
+    </div>
+</div>
+
+<!-- Report Categories -->
+<div class="row g-4">
+    <!-- حجوزات -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-calendar-check"></i> تقارير الحجوزات
+            </div>
+            <div class="card-body">
+                <p class="text-muted">تحليل شامل لحجوزات الفندق ومعدلات الإشغال</p>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('reports.bookings_report') }}" class="btn btn-primary">
+                        <i class="bi bi-file-earmark-text"></i> تقرير الحجوزات التفصيلي
+                    </a>
+                    <a href="{{ url_for('reports.occupancy_report') }}" class="btn btn-success">
+                        <i class="bi bi-bar-chart"></i> تقرير الإشغال
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- المالية -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-cash-stack"></i> التقارير المالية
+            </div>
+            <div class="card-body">
+                <p class="text-muted">تحليل الإيرادات والمدفوعات والأداء المالي</p>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('reports.revenue_report') }}" class="btn btn-warning">
+                        <i class="bi bi-graph-up"></i> تقرير الإيرادات
+                    </a>
+                    <a href="{{ url_for('payments.list_payments') }}" class="btn btn-info">
+                        <i class="bi bi-receipt"></i> تقرير المدفوعات
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- العملاء -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-people"></i> تقارير العملاء
+            </div>
+            <div class="card-body">
+                <p class="text-muted">تحليل سلوك العملاء ومعدلات التكرار</p>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('reports.customers_report') }}" class="btn btn-success">
+                        <i class="bi bi-person-lines-fill"></i> تقرير العملاء
+                    </a>
+                    <a href="{{ url_for('customers.list_customers') }}" class="btn btn-primary">
+                        <i class="bi bi-list-ul"></i> قائمة العملاء
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- النظام -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-shield-check"></i> تقارير النظام
+            </div>
+            <div class="card-body">
+                <p class="text-muted">سجلات النظام والأمان والتدقيق</p>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('audit.list_logs') }}" class="btn btn-danger">
+                        <i class="bi bi-shield-exclamation"></i> سجلات التدقيق
+                    </a>
+                    <a href="{{ url_for('audit.login_logs') }}" class="btn btn-secondary">
+                        <i class="bi bi-person-check"></i> سجلات الدخول
+                    </a>
+                    <a href="{{ url_for('monitoring.soc_dashboard') }}" class="btn btn-dark">
+                        <i class="bi bi-activity"></i> غرفة العمليات الأمنية (SOC)
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Filters -->
+<div class="row g-4 mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-funnel"></i> فلاتر سريعة
+            </div>
+            <div class="card-body">
+                <form class="row g-3">
+                    <div class="col-md-3">
+                        <label for="date_from" class="form-label">من تاريخ</label>
+                        <input type="date" class="form-control" id="date_from">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="date_to" class="form-label">إلى تاريخ</label>
+                        <input type="date" class="form-control" id="date_to">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="report_type" class="form-label">نوع التقرير</label>
+                        <select class="form-select" id="report_type">
+                            <option value="">اختر نوع التقرير</option>
+                            <option value="bookings">الحجوزات</option>
+                            <option value="revenue">الإيرادات</option>
+                            <option value="customers">العملاء</option>
+                            <option value="occupancy">الإشغال</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="button" class="btn btn-primary w-100" onclick="generateReport()">
+                            <i class="bi bi-file-earmark-spreadsheet"></i> إنشاء التقرير
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Options -->
+<div class="row g-4 mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-download"></i> خيارات التصدير
+            </div>
+            <div class="card-body">
+                <p class="text-muted">يمكنك تصدير التقارير بتنسيقات مختلفة للاستخدام الخارجي</p>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <div class="card border-primary h-100">
+                            <div class="card-body text-center">
+                                <i class="bi bi-file-earmark-spreadsheet text-primary" style="font-size: 2rem;"></i>
+                                <h6 class="mt-2">Excel</h6>
+                                <small class="text-muted">جدول بيانات قابل للتعديل</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-success h-100">
+                            <div class="card-body text-center">
+                                <i class="bi bi-file-earmark-pdf text-success" style="font-size: 2rem;"></i>
+                                <h6 class="mt-2">PDF</h6>
+                                <small class="text-muted">تقرير منسق للطباعة</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-warning h-100">
+                            <div class="card-body text-center">
+                                <i class="bi bi-filetype-csv text-warning" style="font-size: 2rem;"></i>
+                                <h6 class="mt-2">CSV</h6>
+                                <small class="text-muted">بيانات خام للتحليل</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-info h-100">
+                            <div class="card-body text-center">
+                                <i class="bi bi-graph-up text-info" style="font-size: 2rem;"></i>
+                                <h6 class="mt-2">رسوم بيانية</h6>
+                                <small class="text-muted">عرض بصري للبيانات</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function generateReport() {
+    const dateFrom = document.getElementById('date_from').value;
+    const dateTo = document.getElementById('date_to').value;
+    const reportType = document.getElementById('report_type').value;
+
+    if (!reportType) {
+        alert('يرجى اختيار نوع التقرير');
+        return;
+    }
+
+    // بناء URL التقرير
+    let url = `/${reportType}_report`;
+    const params = [];
+
+    if (dateFrom) params.push(`start_date=${dateFrom}`);
+    if (dateTo) params.push(`end_date=${dateTo}`);
+
+    if (params.length > 0) {
+        url += '?' + params.join('&');
+    }
+
+    // التوجيه للتقرير
+    window.location.href = url;
+}
+
+// تعيين التواريخ الافتراضية (الشهر الحالي)
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date();
+    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+
+    document.getElementById('date_from').value = firstDay.toISOString().split('T')[0];
+    document.getElementById('date_to').value = today.toISOString().split('T')[0];
+});
+</script>
+{% endblock %}
+{% endblock %}
+

@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block page_title %}نظام الدخول الذكي{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-key"></i> نظام الدخول الذكي</h1>
+    <p class="text-muted">إدارة رموز الدخول والوصول الذكي للغرف</p>
+</div>
+
+<div class="row">
+    <!-- إحصائيات سريعة -->
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-4 text-primary">{{ total_active_codes }}</div>
+                <h6 class="card-title">رموز نشطة</h6>
+                <small class="text-muted">رموز دخول صالحة</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-4 text-success">{{ today_codes }}</div>
+                <h6 class="card-title">رموز اليوم</h6>
+                <small class="text-muted">تم توليدها اليوم</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-4 text-warning">{{ expired_codes }}</div>
+                <h6 class="card-title">منتهية الصلاحية</h6>
+                <small class="text-muted">تحتاج للتنظيف</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <button type="button" class="btn btn-info w-100" onclick="cleanupExpiredCodes()">
+                    <i class="bi bi-broom"></i><br>
+                    <small>تنظيف المنتهية</small>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <!-- الإجراءات السريعة -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> الإجراءات السريعة
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('smart_entry.list_codes') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-list-ul"></i> عرض جميع الرموز
+                    </a>
+                    <button type="button" class="btn btn-outline-success" onclick="generateForTodayBookings()">
+                        <i class="bi bi-plus-circle"></i> توليد رموز للحجوزات اليوم
+                    </button>
+                    <button type="button" class="btn btn-outline-info" onclick="showStats()">
+                        <i class="bi bi-bar-chart"></i> عرض الإحصائيات التفصيلية
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- معلومات النظام -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> معلومات النظام
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-shield-check"></i> كيف يعمل النظام:</h6>
+                    <ul class="mb-0 small">
+                        <li>يولد رمز PIN فريد لكل حجز</li>
+                        <li>الرمز صالح فقط لفترة الحجز</li>
+                        <li>يتم إلغاؤه تلقائياً عند الخروج</li>
+                        <li>يتضمن QR Code للوصول السريع</li>
+                    </ul>
+                </div>
+
+                <div class="alert alert-success">
+                    <h6><i class="bi bi-check-circle"></i> المزايا:</h6>
+                    <ul class="mb-0 small">
+                        <li>لا حاجة للمفاتيح التقليدية</li>
+                        <li>أمان عالي مع تشفير البيانات</li>
+                        <li>تتبع شامل لعمليات الدخول</li>
+                        <li>تكامل كامل مع نظام الحجوزات</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- الرموز الحديثة -->
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history"></i> آخر الرموز المولدة</span>
+        <a href="{{ url_for('smart_entry.list_codes') }}" class="btn btn-sm btn-outline-primary">عرض الكل</a>
+    </div>
+    <div class="card-body">
+        <div id="recent-codes" class="text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">جاري التحميل...</span>
+            </div>
+            <p class="mt-2">جاري تحميل الرموز الحديثة...</p>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadRecentCodes();
+});
+
+function loadRecentCodes() {
+    fetch('/smart-entry/api/stats')
+    .then(response => response.json())
+    .then(data => {
+        // تحديث الإحصائيات
+        updateStats(data);
+        // تحميل الرموز الحديثة (سيتم إضافتها لاحقاً)
+    })
+    .catch(error => {
+        console.error('خطأ في تحميل الإحصائيات:', error);
+    });
+}
+
+function updateStats(data) {
+    // تحديث الأرقام في البطاقات
+    const activeCodesEl = document.querySelector('.display-4.text-primary');
+    if (activeCodesEl) {
+        activeCodesEl.textContent = data.total_active_codes;
+    }
+}
+
+function cleanupExpiredCodes() {
+    InternalNotifications.confirm(
+        'هل أنت متأكد من رغبتك في تنظيف جميع الرموز المنتهية الصلاحية؟',
+        'تأكيد التنظيف',
+        () => {
+            fetch('/smart-entry/api/cleanup', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    InternalNotifications.success(data.message, 'نجح التنظيف');
+                    location.reload();
+                } else {
+                    InternalNotifications.error(data.error, 'خطأ في التنظيف');
+                }
+            })
+            .catch(error => {
+                InternalNotifications.error('حدث خطأ في الشبكة', 'خطأ');
+            });
+        }
+    );
+}
+
+function generateForTodayBookings() {
+    InternalNotifications.confirm(
+        'هل تريد توليد رموز دخول لجميع الحجوزات النشطة اليوم؟ سيتم إرسال الرموز عبر البريد الإلكتروني للنزلاء تلقائياً.',
+        'تأكيد التوليد الدفعي',
+        () => {
+            InternalNotifications.info('جاري توليد الرموز، يرجى الانتظار...', 'عملية جارية');
+            fetch('/smart-entry/api/generate-today', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    InternalNotifications.success(data.message, 'نجح التوليد');
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    InternalNotifications.error(data.error, 'خطأ في التوليد');
+                }
+            })
+            .catch(error => {
+                InternalNotifications.error('حدث خطأ في الاتصال بالخادم', 'خطأ');
+            });
+        }
+    );
+}
+
+function showStats() {
+    // TODO: عرض إحصائيات تفصيلية في modal
+    InternalNotifications.info('سيتم عرض الإحصائيات التفصيلية قريباً', 'قريباً');
+}
+</script>
+{% endblock %}

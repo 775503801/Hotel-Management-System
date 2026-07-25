@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block page_title %}إضافة دفعة جديدة{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-cash-coin"></i> إضافة دفعة جديدة</h1>
+    <p class="text-muted">حجز رقم: <strong>{{ booking.booking_number }}</strong></p>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                بيانات الدفعة
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+
+                    {% if form.errors %}
+                    <div class="alert alert-danger">
+                        <h5>يوجد أخطاء في النموذج:</h5>
+                        <ul>
+                            {% for field, errors in form.errors.items() %}
+                            <li><strong>{{ field }}:</strong> {{ errors|join(', ') }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.amount.label(class="form-label") }}
+                            <div class="input-group">
+                                {{ form.amount(class="form-control " + ("is-invalid" if form.amount.errors else ""),
+                                step="0.01", min="0.01") }}
+                                <span class="input-group-text">ريال</span>
+                                {% for error in form.amount.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            <small class="form-text text-muted">
+                                المبلغ المستحق: {{ "%.2f"|format(booking.amount_due) }} ريال
+                            </small>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            {{ form.payment_method.label(class="form-label") }}
+                            {{ form.payment_method(class="form-select " + ("is-invalid" if form.payment_method.errors
+                            else ""), id="payment_method") }}
+                            {% for error in form.payment_method.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- حقول إضافية لبطاقة الائتمان -->
+                    <div id="cardFields" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.card_number.label(class="form-label") }}
+                                {{ form.card_number(class="form-control " + ("is-invalid" if form.card_number.errors
+                                else ""), maxlength="19", placeholder="xxxx xxxx xxxx xxxx") }}
+                                {% for error in form.card_number.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                {{ form.card_holder.label(class="form-label") }}
+                                {{ form.card_holder(class="form-control") }}
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                {{ form.expiry_date.label(class="form-label") }}
+                                {{ form.expiry_date(class="form-control", placeholder="MM/YY") }}
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                {{ form.cvv.label(class="form-label") }}
+                                {{ form.cvv(class="form-control", placeholder="123") }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- حقول إضافية للتحويل البنكي -->
+                    <div id="bankFields" style="display: none;">
+                        <div class="mb-3">
+                            {{ form.transaction_reference.label(class="form-label") }}
+                            {{ form.transaction_reference(class="form-control " + ("is-invalid" if form.transaction_reference.errors else "")) }}
+                            {% for error in form.transaction_reference.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                            <small class="text-muted">مطلوب عند الدفع بالتحويل لضمان الحقوق</small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.notes.label(class="form-label") }}
+                        {{ form.notes(class="form-control", placeholder="ملاحظات إضافية (اختياري)...", rows="3") }}
+                        {% for error in form.notes.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        {{ form.submit(class="btn btn-success") }}
+                        <a href="{{ url_for('bookings.view_booking', booking_id=booking.id) }}"
+                            class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- معلومات الحجز -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> معلومات الحجز
+            </div>
+            <div class="card-body">
+                <p><strong>رقم الحجز:</strong> {{ booking.booking_number }}</p>
+                <p><strong>العميل:</strong> {{ booking.customer.full_name }}</p>
+                <p><strong>الغرفة:</strong> {{ booking.room.room_number }}</p>
+                <p><strong>تاريخ الدخول:</strong> {{ booking.check_in_date.strftime('%Y-%m-%d') }}</p>
+                <p><strong>تاريخ الخروج:</strong> {{ booking.check_out_date.strftime('%Y-%m-%d') }}</p>
+                <p><strong>الحالة:</strong>
+                    {% if booking.status == 'confirmed' %}
+                    <span class="badge bg-warning">مؤكد</span>
+                    {% elif booking.status == 'checked_in' %}
+                    <span class="badge bg-success">مسجل دخول</span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- إرشادات الدفع -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-credit-card"></i> إرشادات الدفع
+            </div>
+            <div class="card-body">
+                <h6>طرق الدفع المتاحة:</h6>
+                <ul class="small mb-3">
+                    <li><strong>نقدي:</strong> يتم استلام النقود مباشرة</li>
+                    <li><strong>بطاقة ائتمان:</strong> Visa, Mastercard, Mada</li>
+                    <li><strong>تحويل بنكي:</strong> يتطلب رقم المعاملة</li>
+                    <li><strong>دفع إلكتروني:</strong> عبر تطبيقات البنوك</li>
+                    <li><strong>محفظة إلكترونية:</strong> Apple Pay, Google Pay</li>
+                </ul>
+
+                <div class="alert alert-warning">
+                    <small>
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>ملاحظة:</strong> لا نقوم بتخزين بيانات البطاقات الائتمانية لأغراض الأمان
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var paymentMethod = document.getElementById('payment_method');
+        var cardFields = document.getElementById('cardFields');
+        var bankFields = document.getElementById('bankFields');
+
+        function toggleFields() {
+            var method = paymentMethod.value;
+            if (method === 'card') {
+                cardFields.style.display = 'block';
+                bankFields.style.display = 'none';
+            } else if (method === 'transfer') {
+                cardFields.style.display = 'none';
+                bankFields.style.display = 'block';
+            } else {
+                cardFields.style.display = 'none';
+                bankFields.style.display = 'none';
+            }
+        }
+
+        paymentMethod.addEventListener('change', toggleFields);
+        toggleFields(); // Run on load
+
+        // --- Card Lookup Logic ---
+        var cardInput = document.getElementById('card_number');
+        var holderInput = document.getElementById('card_holder');
+
+        if (cardInput && holderInput) { // Ensure both elements exist
+            cardInput.addEventListener('blur', function () {
+                var cardNum = this.value.replace(/\s/g, ''); // Remove spaces
+                if (cardNum.length >= 10) { // Start checking if reasonable length
+                    // Show loading state
+                    holderInput.value = 'جاري التحقق...';
+                    holderInput.classList.add('text-muted');
+                    holderInput.classList.remove('is-valid', 'is-invalid'); // Clear previous states
+
+                    fetch('/payments/api/lookup-card?card_number=' + cardNum)
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('Network response was not ok');
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            holderInput.classList.remove('text-muted');
+                            if (data.found) {
+                                holderInput.value = data.holder_name;
+                                holderInput.classList.add('is-valid');
+                            } else {
+                                holderInput.value = '';
+                                holderInput.placeholder = 'لم يتم العثور على البطاقة في النظام المحلي';
+                                holderInput.classList.add('is-invalid'); // Indicate not found
+                            }
+                        })
+                        .catch(err => {
+                            console.error('Error during card lookup:', err);
+                            holderInput.classList.remove('text-muted');
+                            holderInput.value = '';
+                            holderInput.placeholder = 'خطأ في التحقق';
+                            holderInput.classList.add('is-invalid'); // Indicate error
+                        });
+                } else {
+                    // Clear holder if card number is too short or cleared
+                    holderInput.value = '';
+                    holderInput.placeholder = '';
+                    holderInput.classList.remove('is-valid', 'is-invalid', 'text-muted');
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}
+```

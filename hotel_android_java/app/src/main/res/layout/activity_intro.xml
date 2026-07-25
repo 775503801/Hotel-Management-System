@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Premium Background Image -->
+    <ImageView
+        android:id="@+id/ivBackground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:src="@drawable/hotel_welcome_bg" />
+
+    <!-- Luxury Overlay -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/luxury_gradient" />
+
+    <!-- Content -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="32dp"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <TextView
+            android:id="@+id/tvLuxuryTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="فندق النخبة"
+            android:textColor="@color/luxury_gold"
+            android:textSize="42sp"
+            android:textStyle="bold"
+            android:fontFamily="serif"
+            android:letterSpacing="0.05" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="الرقي في كل تفصيلة"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            android:alpha="0.9" />
+
+        <View
+            android:layout_width="60dp"
+            android:layout_height="2dp"
+            android:layout_marginTop="24dp"
+            android:background="@color/luxury_gold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="نرحب بكم في عالم من الرفاهية التامة. خدماتنا الذكية مصممة لتجعل إقامتكم استثنائية."
+            android:textColor="#CCCCCC"
+            android:textSize="15sp"
+            android:lineSpacingExtra="6dp" />
+
+        <!-- Service Icons Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:orientation="horizontal">
+            
+            <include layout="@layout/item_service_lux" android:id="@+id/lux_service1" />
+            <include layout="@layout/item_service_lux" android:id="@+id/lux_service2" />
+            <include layout="@layout/item_service_lux" android:id="@+id/lux_service3" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnStartNow"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="48dp"
+            android:backgroundTint="@color/dem_al_ghazal"
+            android:text="ابـدأ رحـلتك الفـاخرة"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            app:cornerRadius="4dp"
+            android:elevation="12dp" />
+
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

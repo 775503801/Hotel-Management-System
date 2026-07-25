@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+
+{% block page_title %}تفاصيل السجل - {{ log.id }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-file-earmark-text"></i> تفاصيل السجل</h1>
+        <p class="text-muted">معرف السجل: {{ log.id }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('audit.list_logs') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للقائمة
+        </a>
+        {% if current_user.is_admin() %}
+        <button type="button" class="btn btn-danger" onclick="deleteLog({{ log.id }})">
+            <i class="bi bi-trash"></i> حذف السجل
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <!-- معلومات السجل الأساسية -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle"></i> تفاصيل السجل</span>
+                <span class="badge
+                    {% if log.severity == 'info' %}bg-info
+                    {% elif log.severity == 'warning' %}bg-warning
+                    {% elif log.severity == 'error' %}bg-danger
+                    {% else %}bg-dark{% endif %}">
+                    {{ log.get_severity_display() }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>معلومات أساسية</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>التاريخ والوقت:</strong></td>
+                                <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>المستخدم:</strong></td>
+                                <td>
+                                    {% if log.username %}
+                                    <span class="badge bg-primary">{{ log.username }}</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">النظام</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>العملية:</strong></td>
+                                <td>{{ log.get_action_display() }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>نوع العملية:</strong></td>
+                                <td>
+                                    <span class="badge bg-info">{{ log.action_type }}</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6>حالة وموقع</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>الحالة:</strong></td>
+                                <td>
+                                    {% if log.status == 'success' %}
+                                    <span class="badge bg-success"><i class="bi bi-check-circle"></i> نجح</span>
+                                    {% elif log.status == 'failed' %}
+                                    <span class="badge bg-danger"><i class="bi bi-x-circle"></i> فشل</span>
+                                    {% else %}
+                                    <span class="badge bg-warning"><i class="bi bi-exclamation-triangle"></i> تحذير</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>عنوان IP:</strong></td>
+                                <td><code>{{ log.ip_address or 'غير محدد' }}</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>معرف المستهدف:</strong></td>
+                                <td>
+                                    {% if log.target_id %}
+                                    <code>{{ log.target_id }}</code>
+                                    {% else %}
+                                    <span class="text-muted">غير محدد</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>اسم المستهدف:</strong></td>
+                                <td>
+                                    {% if log.target_name %}
+                                    {{ log.target_name }}
+                                    {% else %}
+                                    <span class="text-muted">غير محدد</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                {% if log.description %}
+                <hr>
+                <h6>الوصف</h6>
+                <div class="alert alert-light">
+                    {{ log.description }}
+                </div>
+                {% endif %}
+
+                <!-- تفاصيل إضافية -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <h6>تفاصيل فنية</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <tr>
+                                    <th class="bg-light" width="30%">الحقل</th>
+                                    <th class="bg-light">القيمة</th>
+                                </tr>
+                                <tr>
+                                    <td><strong>ID السجل:</strong></td>
+                                    <td><code>{{ log.id }}</code></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>نوع العملية:</strong></td>
+                                    <td>{{ log.action_type }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>مستوى الخطورة:</strong></td>
+                                    <td>{{ log.get_severity_display() }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>نوع المستهدف:</strong></td>
+                                    <td>{{ log.target_type or 'غير محدد' }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>وقت الإنشاء:</strong></td>
+                                    <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- معلومات إضافية -->
+    <div class="col-md-4">
+        <!-- إحصائيات السجل -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> إحصائيات
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-primary">{{ log.id }}</div>
+                        <small class="text-muted">معرف السجل</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-info">{{ log.created_at.strftime('%H:%M') }}</div>
+                        <small class="text-muted">وقت السجل</small>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">نوع العملية:</small>
+                    <div class="mt-1">
+                        <span class="badge bg-info">{{ log.action_type }}</span>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">مستوى الخطورة:</small>
+                    <div class="mt-1">
+                        {% if log.severity == 'info' %}
+                        <span class="badge bg-info">معلومات</span>
+                        {% elif log.severity == 'warning' %}
+                        <span class="badge bg-warning">تحذير</span>
+                        {% elif log.severity == 'error' %}
+                        <span class="badge bg-danger">خطأ</span>
+                        {% else %}
+                        <span class="badge bg-dark">حرج</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">حالة العملية:</small>
+                    <div class="mt-1">
+                        {% if log.status == 'success' %}
+                        <span class="badge bg-success">نجحت</span>
+                        {% elif log.status == 'failed' %}
+                        <span class="badge bg-danger">فشلت</span>
+                        {% else %}
+                        <span class="badge bg-warning">تحذير</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- سجلات مشابهة -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> سجلات مشابهة
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-2">سجلات بنفس نوع العملية والمستخدم</p>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('audit.list_logs', action_type=log.action_type, username=log.username) }}"
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-search"></i> عرض السجلات المشابهة
+                    </a>
+                    <a href="{{ url_for('audit.list_logs', severity=log.severity) }}"
+                       class="btn btn-outline-warning btn-sm">
+                        <i class="bi bi-filter"></i> سجلات بنفس الخطورة
+                    </a>
+                    {% if log.ip_address %}
+                    <a href="{{ url_for('audit.list_logs') }}?username={{ log.username or '' }}&ip={{ log.ip_address }}"
+                       class="btn btn-outline-info btn-sm">
+                        <i class="bi bi-geo-alt"></i> سجلات من نفس IP
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- معلومات النظام -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-cpu"></i> معلومات النظام
+            </div>
+            <div class="card-body">
+                <p><strong>معرف السجل:</strong><br><code>{{ log.id }}</code></p>
+                <p><strong>تاريخ الإنشاء:</strong><br>{{ log.created_at.strftime('%Y-%m-%d') }}</p>
+                <p><strong>وقت الإنشاء:</strong><br>{{ log.created_at.strftime('%H:%M:%S') }}</p>
+
+                {% if current_user.is_admin() %}
+                <hr>
+                <div class="alert alert-warning">
+                    <small>
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>تحذير:</strong> حذف هذا السجل قد يؤثر على المراجعة الأمنية.
+                    </small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+{% if current_user.is_admin() %}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-trash"></i> حذف السجل</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>هل أنت متأكد من رغبتك في حذف سجل التدقيق رقم <strong>{{ log.id }}</strong>؟</p>
+                <div class="alert alert-danger">
+                    <small>
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>تحذير:</strong> حذف السجل لا يمكن التراجع عنه وقد يؤثر على المراجعة الأمنية.
+                    </small>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <small class="text-muted">المستخدم:</small>
+                        <p>{{ log.username or 'النظام' }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">العملية:</small>
+                        <p>{{ log.get_action_display() }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <form id="deleteForm" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">حذف السجل</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% block extra_js %}
+<script>
+{% if current_user.is_admin() %}
+function deleteLog(logId) {
+    document.getElementById('deleteForm').action = `/audit/delete/${logId}`;
+
+    const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    modal.show();
+}
+{% endif %}
+
+// إضافة tooltips للعناصر التفاعلية
+document.addEventListener('DOMContentLoaded', function() {
+    // تهيئة tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // تلوين صفوف الجدول
+    const tableRows = document.querySelectorAll('table tr');
+    tableRows.forEach((row, index) => {
+        if (index > 0) { // تخطي صف الرأس
+            row.addEventListener('mouseenter', function() {
+                this.style.backgroundColor = '#f8f9fa';
+            });
+            row.addEventListener('mouseleave', function() {
+                this.style.backgroundColor = '';
+            });
+        }
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}
+

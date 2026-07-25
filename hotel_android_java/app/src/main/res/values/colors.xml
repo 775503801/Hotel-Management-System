@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="luxury_gold">#D4AF37</color>
+    <color name="luxury_gold_dark">#B8860B</color>
+    <color name="charcoal">#121212</color>
+    <color name="soft_gray">#F5F5F5</color>
+    <color name="deep_gray">#2C2C2C</color>
+    <color name="accent_gold">#FFD700</color>
+    <color name="overlay_dark">#99000000</color>
+    <color name="dem_al_ghazal">#8B0000</color>
+    <color name="dem_al_ghazal_dark">#660000</color>
+</resources>

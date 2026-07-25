@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block page_title %}إعدادات النظام{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-gear"></i> إعدادات النظام</h1>
+        <p class="text-muted">إدارة إعدادات النظام العامة والأمان</p>
+    </div>
+    <div>
+        <span class="badge bg-success">متصل</span>
+    </div>
+</div>
+
+<!-- إحصائيات سريعة -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-building" style="font-size: 2rem; color: var(--accent-color);"></i>
+            <div class="stat-value">{{ settings.hotel_name|default('غير محدد') }}</div>
+            <div class="stat-label">اسم الفندق</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-shield-check" style="font-size: 2rem; color: #28a745;"></i>
+            <div class="stat-value">{{ 'مفعل' if settings.enable_2fa else 'معطل' }}</div>
+            <div class="stat-label">المصادقة الثنائية</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-hdd" style="font-size: 2rem; color: #ffc107;"></i>
+            <div class="stat-value">{{ settings.backup_frequency|default('يومي') }}</div>
+            <div class="stat-label">النسخ الاحتياطي</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-clock" style="font-size: 2rem; color: #17a2b8;"></i>
+            <div class="stat-value">{{ settings.session_timeout|default(30) }} د</div>
+            <div class="stat-label">انتهاء الجلسة</div>
+        </div>
+    </div>
+</div>
+
+<!-- أقسام الإعدادات -->
+<div class="row g-4">
+    <!-- الإعدادات العامة -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-building"></i> الإعدادات العامة</span>
+                <a href="{{ url_for('system_settings.general_settings') }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-pencil"></i> تعديل
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">اسم الفندق</small>
+                        <p class="mb-2">{{ settings.hotel_name|default('غير محدد') }}</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">العملة</small>
+                        <p class="mb-2">{{ settings.currency|default('ريال') }}</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">المنطقة الزمنية</small>
+                        <p class="mb-2">{{ settings.timezone|default('Asia/Riyadh') }}</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">اللغة</small>
+                        <p class="mb-2">{{ 'العربية' if settings.language == 'ar' else 'الإنجليزية' }}</p>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <small class="text-muted">العنوان</small>
+                    <p class="mb-1">{{ settings.hotel_address|default('غير محدد') }}</p>
+                </div>
+
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">الهاتف</small>
+                        <p class="mb-0">{{ settings.hotel_phone|default('غير محدد') }}</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">البريد الإلكتروني</small>
+                        <p class="mb-0">{{ settings.hotel_email|default('غير محدد') }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- إعدادات الأمان -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-shield-check"></i> إعدادات الأمان</span>
+                <a href="{{ url_for('system_settings.security_settings') }}" class="btn btn-sm btn-outline-warning">
+                    <i class="bi bi-pencil"></i> تعديل
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">المصادقة الثنائية</small>
+                        <p class="mb-2">
+                            {% if settings.enable_2fa %}
+                            <span class="badge bg-success">مفعلة</span>
+                            {% else %}
+                            <span class="badge bg-secondary">معطلة</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">محاولات الدخول</small>
+                        <p class="mb-2">{{ settings.max_login_attempts|default(3) }} مرات</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">انتهاء الجلسة</small>
+                        <p class="mb-2">{{ settings.session_timeout|default(30) }} دقيقة</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">وضع الصيانة</small>
+                        <p class="mb-2">
+                            {% if settings.maintenance_mode %}
+                            <span class="badge bg-danger">مفعل</span>
+                            {% else %}
+                            <span class="badge bg-success">معطل</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                {% if settings.maintenance_mode %}
+                <div class="mt-3">
+                    <small class="text-muted">رسالة الصيانة</small>
+                    <p class="mb-0 text-muted small">{{ settings.maintenance_message|default('النظام تحت الصيانة') }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- النسخ الاحتياطي -->
+<div class="row g-4 mt-2">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-hdd"></i> النسخ الاحتياطي</span>
+                <div>
+                    <a href="{{ url_for('system_settings.backup_settings') }}" class="btn btn-sm btn-outline-info">
+                        <i class="bi bi-gear"></i> إعدادات
+                    </a>
+                    <button type="button" class="btn btn-sm btn-success" onclick="createBackup()">
+                        <i class="bi bi-plus-circle"></i> إنشاء نسخة
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <small class="text-muted">الحالة</small>
+                        <p class="mb-2">
+                            {% if settings.backup_enabled %}
+                            <span class="badge bg-success">مفعل</span>
+                            {% else %}
+                            <span class="badge bg-secondary">معطل</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted">التكرار</small>
+                        <p class="mb-2">{{ settings.backup_frequency|default('يومي') }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted">آخر نسخة</small>
+                        <p class="mb-2">لم يتم إنشاء نسخة بعد</p>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    <small>
+                        <i class="bi bi-info-circle"></i>
+                        <strong>نصيحة:</strong> يُنصح بإنشاء نسخ احتياطية منتظمة لحماية بياناتك.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- أدوات إضافية -->
+<div class="row g-4 mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-tools"></i> أدوات الإعدادات
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <a href="{{ url_for('system_settings.export_settings') }}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-download"></i> تصدير الإعدادات
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="button" class="btn btn-outline-secondary w-100" data-bs-toggle="modal" data-bs-target="#importModal">
+                            <i class="bi bi-upload"></i> استيراد الإعدادات
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('system_settings.notifications') }}" class="btn btn-outline-info w-100">
+                            <i class="bi bi-bell"></i> إدارة الإشعارات
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('system_settings.cloud_setup') }}" class="btn btn-outline-success w-100">
+                            <i class="bi bi-cloud-upload"></i> إعداد السحابة
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal للاستيراد -->
+<div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-upload"></i> استيراد الإعدادات</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('system_settings.import_settings') }}" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="settings_file" class="form-label">اختر ملف الإعدادات (JSON)</label>
+                        <input type="file" class="form-control" id="settings_file" name="settings_file" accept=".json" required>
+                        <div class="form-text">اختر ملف JSON تم تصديره من النظام</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="import_sensitive" name="import_sensitive">
+                            <label class="form-check-label" for="import_sensitive">
+                                استيراد الإعدادات الحساسة (مثل مفاتيح API)
+                            </label>
+                        </div>
+                        <div class="form-text text-warning">
+                            <small>⚠️ تحقق من محتوى الملف قبل الاستيراد</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-success">استيراد</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function createBackup() {
+    if (confirm('هل أنت متأكد من رغبتك في إنشاء نسخة احتياطية الآن؟')) {
+        // إرسال طلب إنشاء النسخة الاحتياطية
+        fetch('/settings/backup/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                InternalNotifications.success('تم إنشاء النسخة الاحتياطية بنجاح!', 'نجح النسخ');
+                location.reload();
+            } else {
+                InternalNotifications.error('حدث خطأ أثناء إنشاء النسخة الاحتياطية.', 'خطأ في النسخ');
+            }
+        })
+        .catch(error => {
+            InternalNotifications.error('حدث خطأ في الشبكة.', 'خطأ في الاتصال');
+        });
+    }
+}
+</script>
+{% endblock %}
+{% endblock %}

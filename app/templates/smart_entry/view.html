@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+
+{% block page_title %}تفاصيل رمز الدخول{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-eye"></i> تفاصيل رمز الدخول</h1>
+    <p class="text-muted">رمز PIN: <code class="fs-4">{{ code.pin_code }}</code></p>
+</div>
+
+<div class="row">
+    <!-- معلومات الرمز -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> معلومات الرمز
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5 class="text-primary mb-3">{{ code.pin_code }}</h5>
+                        <p><strong>الحالة:</strong>
+                            {% if code.is_active and code.valid_until > current_time %}
+                                <span class="badge bg-success fs-6">نشط</span>
+                            {% elif not code.is_active %}
+                                <span class="badge bg-secondary fs-6">معطل</span>
+                            {% else %}
+                                <span class="badge bg-danger fs-6">منتهي الصلاحية</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>طريقة الوصول:</strong> {{ code.access_method|title }}</p>
+                        <p><strong>الحد الأقصى للاستخدام:</strong> {{ code.max_access }}</p>
+                        <p><strong>عدد مرات الاستخدام:</strong> {{ code.access_count }}</p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <p><strong>تاريخ التوليد:</strong><br>{{ code.generated_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                        <p><strong>صالح من:</strong><br>{{ code.valid_from.strftime('%Y-%m-%d %H:%M') }}</p>
+                        <p><strong>صالح حتى:</strong><br>{{ code.valid_until.strftime('%Y-%m-%d %H:%M') }}</p>
+
+                        {% if code.first_used_at %}
+                        <p><strong>أول استخدام:</strong><br>{{ code.first_used_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                        {% endif %}
+
+                        {% if code.last_used_at %}
+                        <p><strong>آخر استخدام:</strong><br>{{ code.last_used_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                        {% endif %}
+
+                        {% if code.deactivated_at %}
+                        <p><strong>تاريخ التعطيل:</strong><br>{{ code.deactivated_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- QR Code -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-qr-code"></i> رمز QR
+            </div>
+            <div class="card-body text-center">
+                <div id="qr-code-container" class="mb-3">
+                    <!-- QR Code will be generated here -->
+                    <div class="border p-3 d-inline-block bg-light">
+                        <canvas id="qr-canvas"></canvas>
+                    </div>
+                </div>
+                <button onclick="downloadQR()" class="btn btn-outline-primary">
+                    <i class="bi bi-download"></i> تحميل رمز QR
+                </button>
+                <button onclick="printCode()" class="btn btn-outline-secondary ms-2">
+                    <i class="bi bi-printer"></i> طباعة
+                </button>
+            </div>
+        </div>
+
+        <!-- بيانات الجهاز -->
+        {% if code.device_info or code.ip_address %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-device"></i> بيانات الاستخدام
+            </div>
+            <div class="card-body">
+                {% if code.device_info %}
+                <p><strong>معلومات الجهاز:</strong></p>
+                <pre class="bg-light p-2 rounded">{{ code.device_info }}</pre>
+                {% endif %}
+
+                {% if code.ip_address %}
+                <p><strong>عنوان IP:</strong> {{ code.ip_address }}</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- معلومات الحجز والغرفة -->
+    <div class="col-md-4">
+        <!-- معلومات الغرفة -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-house-door"></i> الغرفة
+            </div>
+            <div class="card-body">
+                <h5>{{ code.room.room_number }}</h5>
+                <p class="text-muted">{{ code.room.room_type }}</p>
+                <p><strong>الطابق:</strong> {{ code.room.floor }}</p>
+                <p><strong>الحالة:</strong>
+                    {% if code.room.is_available %}
+                        <span class="badge bg-success">متاحة</span>
+                    {% else %}
+                        <span class="badge bg-danger">مشغولة</span>
+                    {% endif %}
+                </p>
+                <a href="{{ url_for('rooms.view_room', room_id=code.room.id) }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-eye"></i> عرض الغرفة
+                </a>
+            </div>
+        </div>
+
+        <!-- معلومات الحجز -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-calendar-check"></i> الحجز
+            </div>
+            <div class="card-body">
+                <h6>حجز #{{ code.booking.id }}</h6>
+                <p><strong>النزيل:</strong> {{ code.booking.customer.full_name }}</p>
+                <p><strong>الهاتف:</strong> {{ code.booking.customer.phone }}</p>
+                <p><strong>تاريخ الوصول:</strong><br>{{ code.booking.check_in_date.strftime('%Y-%m-%d') }}</p>
+                <p><strong>تاريخ المغادرة:</strong><br>{{ code.booking.check_out_date.strftime('%Y-%m-%d') }}</p>
+                <p><strong>الحالة:</strong>
+                    {% if code.booking.status == 'confirmed' %}
+                        <span class="badge bg-success">مؤكد</span>
+                    {% elif code.booking.status == 'checked_in' %}
+                        <span class="badge bg-primary">مسجل دخول</span>
+                    {% elif code.booking.status == 'checked_out' %}
+                        <span class="badge bg-secondary">مغادر</span>
+                    {% else %}
+                        <span class="badge bg-warning">معلق</span>
+                    {% endif %}
+                </p>
+                <a href="{{ url_for('bookings.view_booking', booking_id=code.booking.id) }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-eye"></i> عرض الحجز
+                </a>
+            </div>
+        </div>
+
+        <!-- الإجراءات -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> الإجراءات
+            </div>
+            <div class="card-body">
+                {% if code.is_active %}
+                <button onclick="deactivateCode()" class="btn btn-outline-danger w-100 mb-2">
+                    <i class="bi bi-x-circle"></i> تعطيل الرمز
+                </button>
+
+                <button onclick="extendCode()" class="btn btn-outline-warning w-100 mb-2">
+                    <i class="bi bi-calendar-plus"></i> تمديد الصلاحية
+                </button>
+                {% endif %}
+
+                <button onclick="regenerateCode()" class="btn btn-outline-success w-100 mb-2">
+                    <i class="bi bi-arrow-repeat"></i> إعادة توليد
+                </button>
+
+                <button onclick="printCode()" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-printer"></i> طباعة البطاقة
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    generateQRCode();
+});
+
+function generateQRCode() {
+    const qrData = {{ code.get_qr_data()|tojson }};
+    const qrString = JSON.stringify(qrData);
+
+    new QRious({
+        element: document.getElementById('qr-canvas'),
+        value: qrString,
+        size: 200,
+        level: 'M'
+    });
+}
+
+function downloadQR() {
+    const canvas = document.getElementById('qr-canvas');
+    const link = document.createElement('a');
+    link.download = "qr_code_{{ code.pin_code }}.png";
+    link.href = canvas.toDataURL();
+    link.click();
+}
+
+function deactivateCode() {
+    InternalNotifications.confirm(
+        'هل أنت متأكد من رغبتك في تعطيل هذا الرمز؟ لن يتمكن النزيل من استخدامه بعد التعطيل.',
+        'تأكيد التعطيل',
+        () => {
+            fetch(`/smart-entry/code/{{ code.id }}/deactivate`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    InternalNotifications.success(data.message, 'نجح التعطيل');
+                    location.reload();
+                } else {
+                    InternalNotifications.error(data.error, 'خطأ في التعطيل');
+                }
+            })
+            .catch(error => {
+                InternalNotifications.error('حدث خطأ في الشبكة', 'خطأ');
+            });
+        }
+    );
+}
+
+function extendCode() {
+    const newDate = prompt('أدخل تاريخ انتهاء الصلاحية الجديد (YYYY-MM-DD HH:MM):');
+    if (newDate) {
+        fetch(`/smart-entry/code/{{ code.id }}/extend`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ valid_until: newDate })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                InternalNotifications.success(data.message, 'نجح التمديد');
+                location.reload();
+            } else {
+                InternalNotifications.error(data.error, 'خطأ في التمديد');
+            }
+        })
+        .catch(error => {
+            InternalNotifications.error('حدث خطأ في الشبكة', 'خطأ');
+        });
+    }
+}
+
+function regenerateCode() {
+    InternalNotifications.confirm(
+        'هل تريد إعادة توليد رمز جديد؟ الرمز الحالي سيتم تعطيله.',
+        'تأكيد إعادة التوليد',
+        () => {
+            fetch(`/smart-entry/generate/{{ code.booking.id }}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    InternalNotifications.success('تم توليد رمز جديد بنجاح', 'نجح التوليد');
+                    location.reload();
+                } else {
+                    InternalNotifications.error(data.error, 'خطأ في التوليد');
+                }
+            })
+            .catch(error => {
+                InternalNotifications.error('حدث خطأ في الشبكة', 'خطأ');
+            });
+        }
+    );
+}
+
+function printCode() {
+    window.print();
+}
+</script>
+
+<style>
+@media print {
+    .card-header, .btn, nav, .page-header {
+        display: none !important;
+    }
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+    body {
+        background: white !important;
+    }
+}
+</style>
+{% endblock %}

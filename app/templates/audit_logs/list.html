@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block page_title %}سجلات التدقيق{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-shield-check"></i> سجلات التدقيق والأمان</h1>
+    <p class="text-muted">تتبع جميع العمليات والأنشطة في النظام</p>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-file-text" style="font-size: 2rem; color: var(--accent-color);"></i>
+            <div class="stat-value">{{ logs|length }}</div>
+            <div class="stat-label">إجمالي السجلات</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-check-circle" style="font-size: 2rem; color: #28a745;"></i>
+            <div class="stat-value">{{ logs|selectattr('status', 'equalto', 'success')|list|length }}</div>
+            <div class="stat-label">عمليات ناجحة</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-x-circle" style="font-size: 2rem; color: #dc3545;"></i>
+            <div class="stat-value">{{ logs|selectattr('status', 'equalto', 'failed')|list|length }}</div>
+            <div class="stat-label">عمليات فاشلة</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-exclamation-triangle" style="font-size: 2rem; color: #ffc107;"></i>
+            <div class="stat-value">{{ logs|selectattr('severity', 'equalto', 'error')|list|length }}</div>
+            <div class="stat-label">أخطاء حرجة</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-funnel"></i> فلاتر البحث
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label for="action_type" class="form-label">نوع العملية</label>
+                <select class="form-select" id="action_type" name="action_type">
+                    <option value="">جميع الأنواع</option>
+                    <option value="auth" {% if action_type == 'auth' %}selected{% endif %}>المصادقة</option>
+                    <option value="user" {% if action_type == 'user' %}selected{% endif %}>المستخدمين</option>
+                    <option value="customer" {% if action_type == 'customer' %}selected{% endif %}>العملاء</option>
+                    <option value="room" {% if action_type == 'room' %}selected{% endif %}>الغرف</option>
+                    <option value="booking" {% if action_type == 'booking' %}selected{% endif %}>الحجوزات</option>
+                    <option value="payment" {% if action_type == 'payment' %}selected{% endif %}>المدفوعات</option>
+                    <option value="report" {% if action_type == 'report' %}selected{% endif %}>التقارير</option>
+                    <option value="system" {% if action_type == 'system' %}selected{% endif %}>النظام</option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label for="severity" class="form-label">مستوى الخطورة</label>
+                <select class="form-select" id="severity" name="severity">
+                    <option value="">جميع المستويات</option>
+                    <option value="info" {% if severity == 'info' %}selected{% endif %}>معلومات</option>
+                    <option value="warning" {% if severity == 'warning' %}selected{% endif %}>تحذير</option>
+                    <option value="error" {% if severity == 'error' %}selected{% endif %}>خطأ</option>
+                    <option value="critical" {% if severity == 'critical' %}selected{% endif %}>حرج</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label for="username" class="form-label">اسم المستخدم</label>
+                <input type="text" class="form-control" id="username" name="username"
+                       value="{{ username }}" placeholder="ابحث بالمستخدم...">
+            </div>
+
+            <div class="col-md-2">
+                <label for="start_date" class="form-label">من تاريخ</label>
+                <input type="date" class="form-control" id="start_date" name="start_date"
+                       value="{{ start_date }}">
+            </div>
+
+            <div class="col-md-2">
+                <label for="end_date" class="form-label">إلى تاريخ</label>
+                <input type="date" class="form-control" id="end_date" name="end_date"
+                       value="{{ end_date }}">
+            </div>
+
+            <div class="col-md-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search"></i> بحث
+                </button>
+                <a href="{{ url_for('audit.list_logs') }}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-clockwise"></i> إعادة تعيين
+                </a>
+                <button type="button" class="btn btn-success" onclick="exportAuditLogs()">
+                    <i class="bi bi-download"></i> تصدير
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Audit Logs Table -->
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-table"></i> سجل العمليات</span>
+            <span class="badge bg-primary">{{ logs|length }} سجل</span>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if logs %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>التاريخ والوقت</th>
+                        <th>المستخدم</th>
+                        <th>العملية</th>
+                        <th>النوع</th>
+                        <th>الخطورة</th>
+                        <th>الحالة</th>
+                        <th>عنوان IP</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr class="{% if log.severity == 'error' %}table-danger
+                               {% elif log.severity == 'warning' %}table-warning
+                               {% elif log.status == 'failed' %}table-secondary{% endif %}">
+                        <td>
+                            <strong>{{ log.created_at.strftime('%Y-%m-%d') }}</strong><br>
+                            <small class="text-muted">{{ log.created_at.strftime('%H:%M:%S') }}</small>
+                        </td>
+                        <td>
+                            {% if log.username %}
+                            <span class="badge bg-primary">{{ log.username }}</span>
+                            {% else %}
+                            <span class="badge bg-secondary">النظام</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ log.get_action_display() }}</strong>
+                            {% if log.target_name %}
+                            <br><small class="text-muted">{{ log.target_name }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ log.action_type }}</span>
+                        </td>
+                        <td>
+                            {% if log.severity == 'info' %}
+                            <span class="badge bg-light text-dark">معلومات</span>
+                            {% elif log.severity == 'warning' %}
+                            <span class="badge bg-warning">تحذير</span>
+                            {% elif log.severity == 'error' %}
+                            <span class="badge bg-danger">خطأ</span>
+                            {% elif log.severity == 'critical' %}
+                            <span class="badge bg-danger">حرج</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if log.status == 'success' %}
+                            <span class="badge bg-success">نجح</span>
+                            {% elif log.status == 'failed' %}
+                            <span class="badge bg-danger">فشل</span>
+                            {% else %}
+                            <span class="badge bg-warning">تحذير</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <code>{{ log.ip_address or 'غير محدد' }}</code>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('audit.view_log', log_id=log.id) }}"
+                               class="btn btn-sm btn-info">
+                                <i class="bi bi-eye"></i> عرض
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Summary Statistics -->
+        <div class="mt-4">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6><i class="bi bi-bar-chart"></i> إحصائيات حسب النوع</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                {% set action_types = logs|groupby('action_type') %}
+                                {% for action_type, group in action_types %}
+                                <tr>
+                                    <td>{{ action_type }}</td>
+                                    <td class="text-end">{{ group|list|length }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <h6><i class="bi bi-graph-up"></i> إحصائيات حسب المستخدم</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                {% set users = logs|selectattr('username')|groupby('username') %}
+                                {% for username, group in users %}
+                                <tr>
+                                    <td>{{ username }}</td>
+                                    <td class="text-end">{{ group|list|length }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-shield-x" style="font-size: 3rem; color: #ccc;"></i>
+            <h4 class="mt-3 text-muted">لا توجد سجلات تدقيق</h4>
+            <p class="text-muted">لم يتم العثور على أي سجلات تطابق معايير البحث</p>
+            <a href="{{ url_for('audit.list_logs') }}" class="btn btn-primary">
+                <i class="bi bi-arrow-clockwise"></i> عرض جميع السجلات
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function exportAuditLogs() {
+    // إنشاء URL مع الفلاتر الحالية
+    const urlParams = new URLSearchParams(window.location.search);
+    let url = '/audit/export';
+
+    // إضافة الفلاتر إلى URL
+    const actionType = urlParams.get('action_type');
+    const severity = urlParams.get('severity');
+    const username = urlParams.get('username');
+    const startDate = urlParams.get('start_date');
+    const endDate = urlParams.get('end_date');
+
+    const params = new URLSearchParams();
+    if (actionType) params.append('action_type', actionType);
+    if (severity) params.append('severity', severity);
+    if (username) params.append('username', username);
+    if (startDate) params.append('start_date', startDate);
+    if (endDate) params.append('end_date', endDate);
+
+    if (params.toString()) {
+        url += '?' + params.toString();
+    }
+
+    // فتح الرابط لتحميل الملف
+    window.open(url, '_blank');
+}
+
+// تحديث تلقائي للسجلات الحديثة
+setInterval(function() {
+    // يمكن إضافة تحديث تلقائي للسجلات الجديدة
+    console.log('فحص السجلات الجديدة...');
+}, 30000); // كل 30 ثانية
+</script>
+{% endblock %}
+{% endblock %}
+

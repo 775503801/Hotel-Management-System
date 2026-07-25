@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block page_title %}إدارة خدمات الغرف (Housekeeping){% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h3 mb-2 text-gray-800"><i class="bi bi-stars"></i> إدارة نظافة وجاهزية الغرف</h1>
+            <p class="text-muted">متابعة الغرف التي تخضع للتنظيف أو الصيانة حالياً.</p>
+        </div>
+    </div>
+
+    <!-- Stats for Housekeeping -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-6">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">غرف قيد التنظيف</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ cleaning_rooms|length }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-water fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-left-danger shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">غرف قيد الصيانة</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ maintenance_rooms|length }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-tools fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Tasks Tables -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 bg-primary text-white">
+            <h6 class="m-0 font-weight-bold"><i class="bi bi-list-check"></i> قائمة المهام النشطة</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>رقم الغرفة</th>
+                            <th>النوع</th>
+                            <th>الحالة الحالية</th>
+                            <th>آخر تحديث</th>
+                            <th>الإجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for room in cleaning_rooms %}
+                        <tr>
+                            <td><strong>{{ room.room_number }}</strong></td>
+                            <td>{{ room.get_room_type_display() }}</td>
+                            <td><span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> قيد
+                                    التنظيف</span></td>
+                            <td>{{ room.updated_at.strftime('%H:%M') }}</td>
+                            <td>
+                                <form action="{{ url_for('rooms.complete_cleaning', room_id=room.id) }}" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-success btn-sm">
+                                        <i class="bi bi-check-lg"></i> تم التنظيف والجاهزية
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        {% for room in maintenance_rooms %}
+                        <tr>
+                            <td><strong>{{ room.room_number }}</strong></td>
+                            <td>{{ room.get_room_type_display() }}</td>
+                            <td><span class="badge bg-danger"><i class="bi bi-tools"></i> قيد الصيانة</span></td>
+                            <td>{{ room.updated_at.strftime('%H:%M') }}</td>
+                            <td>
+                                <form action="{{ url_for('rooms.complete_cleaning', room_id=room.id) }}" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-success btn-sm">
+                                        <i class="bi bi-check-lg"></i> انتهت الصيانة
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        {% if not cleaning_rooms and not maintenance_rooms %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5">
+                                <div class="text-muted">
+                                    <i class="bi bi-check2-circle fa-3x mb-3 d-block"></i>
+                                    جميع الغرف خارج الخدمة حالياً جاهزة أو لا يوجد غرف تحتاج لتنظيف.
+                                </div>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

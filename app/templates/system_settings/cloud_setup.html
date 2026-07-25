@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block page_title %}إعداد النسخ السحابي{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-cloud-upload"></i> إعداد النسخ السحابي</h1>
+    <p class="text-muted">ربط النظام بخدمات التخزين السحابي</p>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <!-- Google Drive -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-google"></i> Google Drive
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-info-circle"></i> كيفية الحصول على رمز الوصول:</h6>
+                    <ol class="mb-0">
+                        <li>اذهب إلى <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a></li>
+                        <li>أنشئ مشروعاً جديداً أو اختر مشروع موجود</li>
+                        <li>فعل Google Drive API</li>
+                        <li>أنشئ بيانات اعتماد OAuth 2.0</li>
+                        <li>احصل على Access Token من خلال OAuth flow</li>
+                    </ol>
+                </div>
+
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label for="google_access_token" class="form-label">رمز الوصول (Access Token)</label>
+                        <input type="password" class="form-control" id="google_access_token" name="access_token"
+                               placeholder="أدخل رمز الوصول من Google Drive API">
+                        <div class="form-text">
+                            الرمز مطلوب لرفع النسخ الاحتياطية إلى Google Drive تلقائياً
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="test_connection" name="test_connection">
+                            <label class="form-check-label" for="test_connection">
+                                اختبار الاتصال بعد الحفظ
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-save"></i> حفظ الإعدادات
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- حالة الاتصال -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-check-circle"></i> حالة الاتصال
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Google Drive</h6>
+                        <div id="google-drive-status" class="mb-3">
+                            {% if settings.google_drive_token %}
+                            <span class="badge bg-warning">غير مُختبر</span>
+                            {% else %}
+                            <span class="badge bg-secondary">غير مُعد</span>
+                            {% endif %}
+                        </div>
+                        <small class="text-muted">حالة الاتصال بـ Google Drive</small>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6>النسخ التلقائي</h6>
+                        <div class="mb-3">
+                            {% if settings.cloud_backup_enabled %}
+                            <span class="badge bg-success">مفعل</span>
+                            {% else %}
+                            <span class="badge bg-secondary">معطل</span>
+                            {% endif %}
+                        </div>
+                        <small class="text-muted">حالة النسخ الاحتياطي التلقائي</small>
+                    </div>
+                </div>
+
+                <hr>
+
+                <h6>آخر عملية رفع:</h6>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>لم يتم رفع أي نسخة بعد</span>
+                        <small class="text-muted">-</small>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary" onclick="testConnection()">
+                        <i class="bi bi-wifi"></i> اختبار الاتصال
+                    </button>
+                    <button type="button" class="btn btn-info" onclick="createTestBackup()">
+                        <i class="bi bi-upload"></i> رفع نسخة تجريبية
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- دليل الإعداد -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-book"></i> دليل الإعداد
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="setupAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#googleDrive">
+                                إعداد Google Drive
+                            </button>
+                        </h2>
+                        <div id="googleDrive" class="accordion-collapse collapse show" data-bs-parent="#setupAccordion">
+                            <div class="accordion-body">
+                                <ol class="small mb-0">
+                                    <li>سجل دخول في Google Cloud Console</li>
+                                    <li>أنشئ مشروعاً جديداً</li>
+                                    <li>فعل "Google Drive API"</li>
+                                    <li>أنشئ "OAuth 2.0 Client ID"</li>
+                                    <li>احصل على Access Token</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#permissions">
+                                الأذونات المطلوبة
+                            </button>
+                        </h2>
+                        <div id="permissions" class="accordion-collapse collapse" data-bs-parent="#setupAccordion">
+                            <div class="accordion-body">
+                                <ul class="small mb-0">
+                                    <li><code>https://www.googleapis.com/auth/drive.file</code></li>
+                                    <li>السماح برفع الملفات</li>
+                                    <li>السماح بإنشاء المجلدات</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#troubleshooting">
+                                حل المشاكل
+                            </button>
+                        </h2>
+                        <div id="troubleshooting" class="accordion-collapse collapse" data-bs-parent="#setupAccordion">
+                            <div class="accordion-body">
+                                <ul class="small mb-0">
+                                    <li>تأكد من صحة Access Token</li>
+                                    <li>تحقق من أذونات المشروع</li>
+                                    <li>تأكد من تفعيل الـ API</li>
+                                    <li>جرب إعادة إنشاء الرمز</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- إعدادات متقدمة -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> إعدادات متقدمة
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">اسم مجلد النسخ الاحتياطية</label>
+                    <input type="text" class="form-control" value="Hotel_Backups" readonly>
+                    <small class="form-text text-muted">سيتم إنشاء هذا المجلد تلقائياً</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">نوع الملفات المرفوعة</label>
+                    <input type="text" class="form-control" value=".db (SQLite Database)" readonly>
+                    <small class="form-text text-muted">ملفات قاعدة البيانات فقط</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">الحجم الأقصى للملف</label>
+                    <input type="text" class="form-control" value="100 MB" readonly>
+                    <small class="form-text text-muted">حد Google Drive المجاني</small>
+                </div>
+
+                <div class="alert alert-warning">
+                    <small>
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>تنبيه:</strong> تأكد من عدم مشاركة Access Token مع أي شخص.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function testConnection() {
+    const statusDiv = document.getElementById('google-drive-status');
+    statusDiv.innerHTML = '<span class="badge bg-warning">جاري الاختبار...</span>';
+
+    fetch('/settings/api/cloud/test-connection', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ provider: 'google_drive' })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            statusDiv.innerHTML = '<span class="badge bg-success">متصل</span>';
+            InternalNotifications.success(data.message, 'نجح الاتصال');
+        } else {
+            statusDiv.innerHTML = '<span class="badge bg-danger">فشل الاتصال</span>';
+            InternalNotifications.error('فشل في الاتصال: ' + data.error, 'خطأ في الاتصال');
+        }
+    })
+    .catch(error => {
+        statusDiv.innerHTML = '<span class="badge bg-danger">خطأ</span>';
+        InternalNotifications.error('حدث خطأ في الشبكة', 'خطأ في الاتصال');
+    });
+}
+
+function createTestBackup() {
+    if (confirm('هل تريد إنشاء ملف تجريبي ورفعه إلى Google Drive؟')) {
+        // تعطيل الزر أثناء العملية
+        const button = event.target;
+        const originalText = button.innerHTML;
+        button.innerHTML = '<i class="bi bi-hourglass-split"></i> جاري الرفع...';
+        button.disabled = true;
+
+        fetch('/settings/api/cloud/test-upload', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                InternalNotifications.success(data.message, 'نجح الرفع');
+            } else {
+                InternalNotifications.error('فشل في رفع الملف: ' + data.error, 'خطأ في الرفع');
+            }
+        })
+        .catch(error => {
+            InternalNotifications.error('حدث خطأ في الشبكة', 'خطأ في الاتصال');
+        })
+        .finally(() => {
+            // إعادة تفعيل الزر
+            button.innerHTML = originalText;
+            button.disabled = false;
+        });
+    }
+}
+
+// تحقق من صحة النموذج
+document.querySelector('form').addEventListener('submit', function(e) {
+    const accessToken = document.getElementById('google_access_token').value.trim();
+
+    if (!accessToken) {
+        e.preventDefault();
+        InternalNotifications.warning('يرجى إدخال رمز الوصول', 'حقل مطلوب');
+        return;
+    }
+
+    if (accessToken.length < 50) {
+        e.preventDefault();
+        InternalNotifications.warning('رمز الوصول يبدو غير صحيح. تأكد من إدخال الرمز الصحيح', 'رمز غير صحيح');
+        return;
+    }
+
+    if (!confirm('هل أنت متأكد من حفظ رمز الوصول؟ سيتم استخدامه لرفع النسخ الاحتياطية.')) {
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@android:drawable/ic_menu_today"
+        android:title="الرئيسية" />
+    <item
+        android:id="@+id/nav_key"
+        android:icon="@android:drawable/ic_lock_idle_lock"
+        android:title="المفتاح" />
+    <item
+        android:id="@+id/nav_service"
+        android:icon="@android:drawable/ic_menu_add"
+        android:title="الخدمات" />
+    <item
+        android:id="@+id/nav_bookings"
+        android:icon="@android:drawable/ic_menu_agenda"
+        android:title="حجوزاتي" />
+</menu>

@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block page_title %}إضافة حجز جديد{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-plus-circle"></i> إضافة حجز جديد</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                بيانات الحجز
+            </div>
+            <div class="card-body">
+                <form method="POST" id="bookingForm">
+                    {{ form.hidden_tag() }}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.customer_id.label(class="form-label") }}
+                            {{ form.customer_id(class="form-select " + ("is-invalid" if form.customer_id.errors else
+                            "")) }}
+                            {% for error in form.customer_id.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                            <div class="mt-2">
+                                <a href="{{ url_for('customers.add_customer') }}"
+                                    class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-plus-circle"></i> إضافة عميل جديد
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            {{ form.room_id.label(class="form-label") }}
+                            {{ form.room_id(class="form-select " + ("is-invalid" if form.room_id.errors else "")) }}
+                            {% for error in form.room_id.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.check_in_date.label(class="form-label") }}
+                            {{ form.check_in_date(class="form-control " + ("is-invalid" if form.check_in_date.errors
+                            else ""), type="date") }}
+                            {% for error in form.check_in_date.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            {{ form.check_out_date.label(class="form-label") }}
+                            {{ form.check_out_date(class="form-control " + ("is-invalid" if form.check_out_date.errors
+                            else ""), type="date") }}
+                            {% for error in form.check_out_date.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            {{ form.adults.label(class="form-label") }}
+                            {{ form.adults(class="form-control", min=1, max=10) }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            {{ form.children.label(class="form-label") }}
+                            {{ form.children(class="form-control", min=0, max=10) }}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.notes.label(class="form-label") }}
+                        {{ form.notes(class="form-control", rows=2) }}
+                    </div>
+
+                    <!-- ملخص الحجز -->
+                    <div id="bookingSummary" class="alert alert-info" style="display: none;">
+                        <h6><i class="bi bi-calculator"></i> ملخص الحجز</h6>
+                        <div id="summaryContent"></div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> إنشاء الحجز
+                        </button>
+                        <a href="{{ url_for('bookings.list_bookings') }}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                معلومات مهمة
+            </div>
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle"></i> إرشادات الحجز</h6>
+                <ul class="small">
+                    <li>تأكد من توفر الغرفة في التواريخ المحددة</li>
+                    <li>سيتم حساب السعر تلقائياً</li>
+                    <li>يمكن تعديل الحجز لاحقاً</li>
+                    <li>الدفع يتم عند تسجيل الدخول</li>
+                </ul>
+
+                <hr>
+
+                <h6><i class="bi bi-clock"></i> مواعيد الدخول والخروج</h6>
+                <ul class="small">
+                    <li><strong>الدخول:</strong> 14:00 مساءً</li>
+                    <li><strong>الخروج:</strong> 12:00 ظهراً</li>
+                    <li>تأخير الخروج يتطلب رسوم إضافية</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    // تحديث ملخص الحجز عند تغيير البيانات
+    function updateBookingSummary() {
+        const roomSelect = document.getElementById('room_id');
+        const checkIn = document.getElementById('check_in_date');
+        const checkOut = document.getElementById('check_out_date');
+        const guests = document.getElementById('number_of_guests');
+
+        if (roomSelect.value && checkIn.value && checkOut.value) {
+            const checkInDate = new Date(checkIn.value);
+            const checkOutDate = new Date(checkOut.value);
+
+            if (checkOutDate > checkInDate) {
+                const diffTime = Math.abs(checkOutDate - checkInDate);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                // العثور على سعر الغرفة المحددة
+                const selectedOption = roomSelect.options[roomSelect.selectedIndex];
+                const priceText = selectedOption.text;
+                const priceMatch = priceText.match(/(\d+) ريال/);
+                const pricePerNight = priceMatch ? parseInt(priceMatch[1]) : 0;
+
+                const totalPrice = diffDays * pricePerNight;
+
+                document.getElementById('summaryContent').innerHTML = `
+                <p><strong>عدد الليالي:</strong> ${diffDays}</p>
+                <p><strong>السعر لليلة الواحدة:</strong> ${pricePerNight} ريال</p>
+                <p><strong>المبلغ الإجمالي:</strong> ${totalPrice} ريال</p>
+                <p><strong>عدد النزلاء:</strong> ${guests.value}</p>
+            `;
+
+                document.getElementById('bookingSummary').style.display = 'block';
+            }
+        }
+    }
+
+    // إضافة event listeners
+    document.getElementById('room_id').addEventListener('change', updateBookingSummary);
+    document.getElementById('check_in_date').addEventListener('change', updateBookingSummary);
+    document.getElementById('check_out_date').addEventListener('change', updateBookingSummary);
+    document.getElementById('number_of_guests').addEventListener('change', updateBookingSummary);
+
+    // التحقق من توفر الغرفة
+    document.getElementById('bookingForm').addEventListener('submit', function (e) {
+        const checkIn = document.getElementById('check_in_date').value;
+        const checkOut = document.getElementById('check_out_date').value;
+        const roomId = document.getElementById('room_id').value;
+
+        if (checkIn && checkOut && roomId) {
+            const checkInDate = new Date(checkIn);
+            const checkOutDate = new Date(checkOut);
+
+            if (checkOutDate <= checkInDate) {
+                e.preventDefault();
+                alert('تاريخ الخروج يجب أن يكون بعد تاريخ الدخول');
+                return;
+            }
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}

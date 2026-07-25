@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block page_title %}إدارة طلبات الخدمات - الفندق الحصين{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1><i class="bi bi-bell"></i> إدارة طلبات الخدمات</h1>
+        <p class="text-muted">إدارة طلبات المطعم، البوفيه، والمغسلة في الوقت الفعلي</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#addRequestModal">
+            <i class="bi bi-plus-circle"></i> إضافة طلب جديد
+        </button>
+        <div class="btn-group">
+            <a href="{{ url_for('hotel_services.list_requests', status='pending') }}" class="btn btn-{{ 'warning' if current_status == 'pending' else 'outline-warning' }}">
+                <i class="bi bi-clock"></i> معلقة
+            </a>
+            <a href="{{ url_for('hotel_services.list_requests', status='preparing') }}" class="btn btn-{{ 'primary' if current_status == 'preparing' else 'outline-primary' }}">
+                <i class="bi bi-gear"></i> قيد التحضير
+            </a>
+            <a href="{{ url_for('hotel_services.list_requests', status='delivered') }}" class="btn btn-{{ 'success' if current_status == 'delivered' else 'outline-success' }}">
+                <i class="bi bi-check-circle"></i> تم التوصيل
+            </a>
+            <a href="{{ url_for('hotel_services.list_requests', status='all') }}" class="btn btn-{{ 'secondary' if current_status == 'all' else 'outline-secondary' }}">
+                الكل
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Modal لإضافة طلب جديد -->
+<div class="modal fade" id="addRequestModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">إضافة طلب خدمة للغرفة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('hotel_services.add_request') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">اختر الغرفة / الحجز</label>
+                        <select name="booking_id" class="form-select" required>
+                            <option value="">-- اختر حجز نشط --</option>
+                            {% for b in active_bookings %}
+                            <option value="{{ b.id }}">غرفة {{ b.room.room_number }} - {{ b.customer.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">اختر الخدمة / الوجبة</label>
+                        <select name="item_id" class="form-select" required>
+                            <option value="">-- اختر من القائمة --</option>
+                            {% for item in service_items %}
+                            <option value="{{ item.id }}">{{ item.name }} ({{ "%.2f"|format(item.price) }} ريال)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">الكمية</label>
+                        <input type="number" name="quantity" class="form-control" value="1" min="1">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">ملاحظات إضافية (اختياري)</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-warning">تأكيد الطلب</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>رقم الطلب</th>
+                                <th>الغرفة</th>
+                                <th>الخدمة / الوجبة</th>
+                                <th>السعر</th>
+                                <th>وقت الطلب</th>
+                                <th>الحالة الحالية</th>
+                                <th class="text-center">الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in requests %}
+                            <tr>
+                                <td><strong>#{{ req.id }}</strong></td>
+                                <td>
+                                    <span class="badge bg-dark">غرفة {{ req.booking.room.room_number }}</span>
+                                </td>
+                                <td>{{ req.service_name }}</td>
+                                <td><strong>{{ "%.2f"|format(req.price) }}</strong> ريال</td>
+                                <td>{{ req.order_time.strftime('%H:%M | %Y-%m-%d') }}</td>
+                                <td>
+                                    {% if req.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark">معلق</span>
+                                    {% elif req.status == 'preparing' %}
+                                    <span class="badge bg-primary">قيد التحضير</span>
+                                    {% elif req.status == 'delivered' %}
+                                    <span class="badge bg-success">تم التوصيل</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">ملغي</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <form method="POST" action="{{ url_for('hotel_services.update_request_status', request_id=req.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        {% if req.status == 'pending' %}
+                                        <input type="hidden" name="status" value="preparing">
+                                        <button type="submit" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-play-fill"></i> بدء التحضير
+                                        </button>
+                                        {% elif req.status == 'preparing' %}
+                                        <input type="hidden" name="status" value="delivered">
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="bi bi-check-lg"></i> تم التوصيل
+                                        </button>
+                                        {% endif %}
+                                    </form>
+                                    
+                                    {% if req.status != 'delivered' and req.status != 'cancelled' %}
+                                    <form method="POST" action="{{ url_for('hotel_services.update_request_status', request_id=req.id) }}" class="d-inline ms-1">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="status" value="cancelled">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('هل أنت متأكد من إلغاء هذا الطلب؟')">
+                                            إلغاء
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                                    <p class="mt-3 text-muted h5">لا توجد طلبات حالياً</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

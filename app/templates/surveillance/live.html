@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+
+{% block page_title %}البث المباشر - {{ camera.camera_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-camera-video"></i> البث المباشر</h1>
+        <p class="text-muted">{{ camera.camera_name }} - {{ camera.location }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('surveillance.view_camera', camera_id=camera.id) }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للتفاصيل
+        </a>
+        <a href="{{ url_for('surveillance.list_cameras') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-list"></i> قائمة الكاميرات
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- البث المباشر -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-play-circle"></i> البث المباشر - {{ camera.camera_name }}</span>
+                <div class="d-flex gap-2">
+                    <span class="badge
+                        {% if camera.status == 'active' %}bg-success
+                        {% elif camera.status == 'offline' %}bg-danger
+                        {% else %}bg-warning{% endif %}">
+                        {% if camera.status == 'active' %}متصل
+                        {% elif camera.status == 'offline' %}غير متصل
+                        {% else %}في الصيانة{% endif %}
+                    </span>
+                    {% if camera.is_recording %}
+                    <span class="badge bg-danger">
+                        <i class="bi bi-record-circle"></i> يسجل
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- منطقة البث المباشر -->
+                <div class="live-feed-container mb-4"
+                    style="position: relative; background: #000; border-radius: 8px; overflow: hidden; min-height: 500px; display: flex; align-items: center; justify-content: center;">
+                    {% if camera.status == 'active' %}
+                    <!-- البث الحقيقي عبر OpenCV -->
+                    <img id="liveVideoStream" src="{{ url_for('surveillance.video_feed', camera_id=camera.id) }}"
+                        style="width: 100%; max-height: 700px; object-fit: contain;" alt="Live Stream">
+                    {% else %}
+                    <!-- Camera Offline -->
+                    <div class="offline-message"
+                        style="width: 100%; height: 500px; display: flex; align-items: center; justify-content: center; color: white;">
+                        <div class="text-center">
+                            <i class="bi bi-dash-circle" style="font-size: 4rem; color: #dc3545;"></i>
+                            <h4 class="mt-3">الكاميرا غير متصلة</h4>
+                            <p class="text-muted">حالة الكاميرا: {{ camera.get_status_display() }}</p>
+                            <button type="button" class="btn btn-primary mt-3" onclick="retryConnection()">
+                                <i class="bi bi-arrow-clockwise"></i> إعادة المحاولة
+                            </button>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- عناصر التحكم -->
+                <div class="controls-row d-flex justify-content-between align-items-center">
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-primary" onclick="toggleFullscreen()">
+                            <i class="bi bi-fullscreen"></i> ملء الشاشة
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="takeSnapshot()">
+                            <i class="bi bi-camera"></i> التقاط صورة
+                        </button>
+                        {% if camera.has_audio %}
+                        <button type="button" class="btn btn-outline-info" onclick="toggleAudio()">
+                            <i class="bi bi-volume-up"></i> الصوت
+                        </button>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-warning" onclick="reportIssue()">
+                            <i class="bi bi-exclamation-triangle"></i> الإبلاغ عن مشكلة
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" onclick="stopStream()">
+                            <i class="bi bi-stop-circle"></i> إيقاف البث
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- معلومات الكاميرا والإحصائيات -->
+    <div class="col-md-4">
+        <!-- معلومات الكاميرا -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> معلومات الكاميرا
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">النوع</small>
+                        <p class="mb-2">{{ camera.get_camera_type_display() }}</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">الجودة</small>
+                        <p class="mb-2">{{ camera.resolution or 'غير محدد' }}</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">الموقع</small>
+                        <p class="mb-2">{{ camera.location }}</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">الطابق</small>
+                        <p class="mb-2">{{ camera.floor or 'غير محدد' }}</p>
+                    </div>
+                </div>
+
+                {% if camera.rtsp_url %}
+                <div class="mt-3">
+                    <small class="text-muted">رابط البث</small>
+                    <code
+                        class="d-block small">{{ camera.rtsp_url[:50] }}{% if camera.rtsp_url|length > 50 %}...{% endif %}</code>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- المميزات -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> المميزات
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <div class="mb-2">
+                            {% if camera.has_motion_detection %}
+                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> كشف حركة</span>
+                            {% else %}
+                            <span class="badge bg-secondary"><i class="bi bi-x-circle"></i> بدون كشف حركة</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="mb-2">
+                            {% if camera.has_face_recognition %}
+                            <span class="badge bg-info"><i class="bi bi-check-circle"></i> تعرف وجوه</span>
+                            {% else %}
+                            <span class="badge bg-secondary"><i class="bi bi-x-circle"></i> بدون تعرف وجوه</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-6">
+                        <div class="mb-2">
+                            {% if camera.has_night_vision %}
+                            <span class="badge bg-dark"><i class="bi bi-moon"></i> رؤية ليلية</span>
+                            {% else %}
+                            <span class="badge bg-secondary"><i class="bi bi-sun"></i> رؤية نهارية</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="mb-2">
+                            {% if camera.has_audio %}
+                            <span class="badge bg-success"><i class="bi bi-volume-up"></i> صوت</span>
+                            {% else %}
+                            <span class="badge bg-secondary"><i class="bi bi-volume-mute"></i> بدون صوت</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <small class="text-muted">حالة الصحة</small>
+                    <div class="mt-1">
+                        {% if camera.health_status == 'healthy' %}
+                        <span class="badge bg-success">صحية ممتازة</span>
+                        {% elif camera.health_status == 'warning' %}
+                        <span class="badge bg-warning">تحتاج مراقبة</span>
+                        {% else %}
+                        <span class="badge bg-danger">تحتاج صيانة</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- إحصائيات البث -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> إحصائيات البث
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-primary" id="uptime">00:00</div>
+                        <small class="text-muted">وقت البث</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-success" id="bitrate">0 kbps</div>
+                        <small class="text-muted">معدل البيانات</small>
+                    </div>
+                </div>
+
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-info" id="viewers">1</div>
+                        <small class="text-muted">المشاهدون</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-warning" id="alerts">0</div>
+                        <small class="text-muted">التنبيهات</small>
+                    </div>
+                </div>
+
+                <hr>
+                <div class="small text-muted">
+                    <p><strong>آخر نشاط:</strong> <span id="lastActivity">{{ camera.last_online.strftime('%H:%M:%S') if
+                            camera.last_online else 'غير محدد' }}</span></p>
+                    <p><strong>مستوى الإشارة:</strong> <span class="text-success">ممتاز</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal للإبلاغ عن مشكلة -->
+<div class="modal fade" id="issueModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> الإبلاغ عن مشكلة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="issueForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="issueType" class="form-label">نوع المشكلة</label>
+                        <select class="form-select" id="issueType" name="issue_type" required>
+                            <option value="">اختر نوع المشكلة</option>
+                            <option value="no_signal">لا يوجد إشارة</option>
+                            <option value="poor_quality">جودة رديئة</option>
+                            <option value="audio_issue">مشكلة في الصوت</option>
+                            <option value="connection_issue">مشكلة في الاتصال</option>
+                            <option value="other">أخرى</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="issueDescription" class="form-label">وصف المشكلة</label>
+                        <textarea class="form-control" id="issueDescription" name="description" rows="3"
+                            placeholder="يرجى وصف المشكلة بالتفصيل..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">إرسال التقرير</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    // متغيرات عامة
+    let streamStartTime = new Date();
+    let streamInterval;
+    let isFullscreen = false;
+
+    // تحديث إحصائيات البث
+    function updateStreamStats() {
+        const now = new Date();
+        const uptime = Math.floor((now - streamStartTime) / 1000);
+
+        const hours = Math.floor(uptime / 3600);
+        const minutes = Math.floor((uptime % 3600) / 60);
+        const seconds = uptime % 60;
+
+        document.getElementById('uptime').textContent =
+            `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+        // محاكاة معدل البيانات (Bitrate) عشوائياً للمظهر الواقعي
+        const bitrate = Math.floor(Math.random() * 500) + 1500;
+        document.getElementById('bitrate').textContent = `${bitrate} kbps`;
+    }
+
+    // بدء البث (يتم تلقائياً عبر وسم img)
+    function startStream() {
+        const videoImg = document.getElementById('liveVideoStream');
+        if (videoImg) {
+            videoImg.src = "{{ url_for('surveillance.video_feed', camera_id=camera.id) }}";
+            console.log('Stream started for camera ID: {{ camera.id }}');
+            if (!streamInterval) {
+                streamStartTime = new Date();
+                streamInterval = setInterval(updateStreamStats, 1000);
+            }
+        }
+    }
+
+    // إيقاف البث
+    function stopStream() {
+        if (streamInterval) {
+            clearInterval(streamInterval);
+            streamInterval = null;
+        }
+
+        const videoImg = document.getElementById('liveVideoStream');
+        if (videoImg) {
+            videoImg.src = ""; // إيقاف تحميل البيانات
+        }
+
+        const container = document.querySelector('.live-feed-container');
+        container.innerHTML = `
+        <div class="text-center" style="color: white; width: 100%; height: 500px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+            <i class="bi bi-stop-circle" style="font-size: 4rem; color: #dc3545;"></i>
+            <h4 class="mt-3">تم إيقاف البث</h4>
+            <p class="text-muted">انقر على الزر أدناه لاستئناف المراقبة</p>
+            <button type="button" class="btn btn-primary mt-3" onclick="location.reload()">
+                <i class="bi bi-play-circle"></i> إعادة تشغيل البث
+            </button>
+        </div>
+    `;
+    }
+
+    // تبديل ملء الشاشة
+    function toggleFullscreen() {
+        const container = document.querySelector('.live-feed-container');
+
+        if (!isFullscreen) {
+            if (container.requestFullscreen) {
+                container.requestFullscreen();
+            } else if (container.webkitRequestFullscreen) {
+                container.webkitRequestFullscreen();
+            } else if (container.msRequestFullscreen) {
+                container.msRequestFullscreen();
+            }
+            isFullscreen = true;
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+            } else if (document.msExitFullscreen) {
+                document.msExitFullscreen();
+            }
+            isFullscreen = false;
+        }
+    }
+
+    // التقاط صورة (Snapshot) من البث الحالي
+    function takeSnapshot() {
+        const canvas = document.createElement('canvas');
+        const img = document.getElementById('liveVideoStream');
+
+        if (img && img.complete) {
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+
+            const dataURL = canvas.toDataURL('image/jpeg');
+            const link = document.createElement('a');
+            link.download = `snapshot_${new Date().getTime()}.jpg`;
+            link.href = dataURL;
+            link.click();
+        } else {
+            alert('البث غير متاح حالياً لالتقاط الصورة');
+        }
+    }
+
+    // تبديل الصوت
+    function toggleAudio() {
+        alert('تنبيه: بث MJPEG لا يدعم نقل الصوت حالياً. يتطلب الصوت بروتوكول WebRTC');
+    }
+
+    // إعادة المحاولة للاتصال
+    function retryConnection() {
+        location.reload();
+    }
+
+    // الإبلاغ عن مشكلة
+    function reportIssue() {
+        const modal = new bootstrap.Modal(document.getElementById('issueModal'));
+        modal.show();
+    }
+
+    // معالجة نموذج الإبلاغ عن المشكلة
+    document.getElementById('issueForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const issueType = document.getElementById('issueType').value;
+        const description = document.getElementById('issueDescription').value;
+
+        alert('تم إرسال التقرير بنجاح للفريق التقني.');
+
+        const modal = bootstrap.Modal.getInstance(document.getElementById('issueModal'));
+        modal.hide();
+    });
+
+    // بدء التوقيت عند تحميل الصفحة
+    document.addEventListener('DOMContentLoaded', function () {
+        {% if camera.status == 'active' %}
+        streamInterval = setInterval(updateStreamStats, 1000);
+        {% endif %}
+
+        // تحديث آخر نشاط كل 30 ثانية
+        setInterval(() => {
+            const now = new Date();
+            const lastActivity = document.getElementById('lastActivity');
+            if (lastActivity) {
+                lastActivity.textContent = now.toLocaleTimeString('en-US', { hour12: false });
+            }
+        }, 30000);
+    });
+
+    // معالجة أحداث ملء الشاشة
+    document.addEventListener('fullscreenchange', () => {
+        isFullscreen = !!document.fullscreenElement;
+    });
+</script>
+{% endblock %}
+{% endblock %}

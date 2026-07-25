@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>فاتورة - {{ payment.invoice_number }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background: #f8f9fa;
+            padding: 20px;
+        }
+
+        .invoice-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .invoice-header {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .invoice-header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .invoice-header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+        }
+
+        .invoice-body {
+            padding: 40px;
+        }
+
+        .invoice-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .detail-section h5 {
+            color: #1a1a2e;
+            border-bottom: 2px solid #c5a059;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 5px 0;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .detail-value {
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+        .invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+        }
+
+        .invoice-table th {
+            background: #1a1a2e;
+            color: white;
+            padding: 15px;
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .invoice-table td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            text-align: right;
+        }
+
+        .total-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            font-size: 1.1rem;
+        }
+
+        .grand-total {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #c5a059;
+            border-top: 2px solid #c5a059;
+            padding-top: 15px;
+            margin-top: 15px;
+        }
+
+        .invoice-footer {
+            background: #1a1a2e;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .payment-status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .status-completed {
+            background: #28a745;
+            color: white;
+        }
+
+        .status-pending {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .status-refunded {
+            background: #dc3545;
+            color: white;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .invoice-container {
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice-container">
+        <!-- Header -->
+        <div class="invoice-header">
+            <h1>🏨 فندق فاخر</h1>
+            <p>نظام إدارة الفنادق المتكامل</p>
+        </div>
+
+        <!-- Body -->
+        <div class="invoice-body">
+            <!-- Invoice Info -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h4>فاتورة رقم: {{ payment.invoice_number }}</h4>
+                    <p><strong>تاريخ الفاتورة:</strong> {{ payment.payment_date.strftime('%Y-%m-%d') }}</p>
+                    <p><strong>وقت الفاتورة:</strong> {{ payment.payment_date.strftime('%H:%M') }}</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <span class="payment-status
+                        {% if payment.status == 'completed' %}status-completed
+                        {% elif payment.status == 'pending' %}status-pending
+                        {% elif payment.status == 'refunded' %}status-refunded
+                        {% endif %}">
+                        {% if payment.status == 'completed' %}مدفوع
+                        {% elif payment.status == 'pending' %}معلق
+                        {% elif payment.status == 'refunded' %}مسترد
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Details -->
+            <div class="invoice-details">
+                <!-- Customer Info -->
+                <div class="detail-section">
+                    <h5>معلومات العميل</h5>
+                    <div class="detail-item">
+                        <span class="detail-label">الاسم:</span>
+                        <span class="detail-value">{{ payment.booking.customer.full_name }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">رقم الهاتف:</span>
+                        <span class="detail-value">{{ payment.booking.customer.phone }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">رقم البطاقة:</span>
+                        <span class="detail-value">{{ payment.booking.customer.id_card_number }}</span>
+                    </div>
+                </div>
+
+                <!-- Booking Info -->
+                <div class="detail-section">
+                    <h5>معلومات الحجز</h5>
+                    <div class="detail-item">
+                        <span class="detail-label">رقم الحجز:</span>
+                        <span class="detail-value">{{ payment.booking.booking_number }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">الغرف:</span>
+                        <div class="detail-value text-end">
+                            {% if payment.booking.booked_rooms.count() > 0 %}
+                                {% for br in payment.booking.booked_rooms %}
+                                    <div>{{ br.room.room_number }} ({{ br.room.get_room_type_display() }})</div>
+                                {% endfor %}
+                            {% elif payment.booking.room %}
+                                {{ payment.booking.room.room_number }} - {{ payment.booking.room.room_type }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">تاريخ الدخول:</span>
+                        <span class="detail-value">{{ payment.booking.check_in_date.strftime('%Y-%m-%d') }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">تاريخ الخروج:</span>
+                        <span class="detail-value">{{ payment.booking.check_out_date.strftime('%Y-%m-%d') }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Details Table -->
+            <table class="invoice-table">
+                <thead>
+                    <tr>
+                        <th>البند</th>
+                        <th>التفاصيل</th>
+                        <th class="text-end">المبلغ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Room Charge -->
+                    {% if payment.booking.booked_rooms.count() > 0 %}
+                        {% for br in payment.booking.booked_rooms %}
+                        <tr>
+                            <td><strong>إقامة الغرفة {{ br.room.room_number }}</strong></td>
+                            <td>{{ br.room.get_room_type_display() }} - {{ payment.booking.number_of_nights }} ليالي</td>
+                            <td class="text-end">{{ "%.2f"|format(br.price_per_night * payment.booking.number_of_nights) }} ريال</td>
+                        </tr>
+                        {% endfor %}
+                    {% elif payment.booking.room %}
+                        <tr>
+                            <td><strong>إقامة الغرفة</strong></td>
+                            <td>{{ payment.booking.room.room_type }} - {{ payment.booking.room.room_number }}</td>
+                            <td class="text-end">{{ "%.2f"|format(payment.booking.subtotal) }} ريال</td>
+                        </tr>
+                    {% endif %}
+
+                    <!-- Service Requests -->
+                    {% if payment.booking.service_requests %}
+                    {% for req in payment.booking.service_requests %}
+                    {% if req.status == 'delivered' %}
+                    <tr>
+                        <td><strong>{{ req.service_name }}</strong></td>
+                        <td>طلب غرفة - {{ req.order_time.strftime('%Y-%m-%d') }}</td>
+                        <td class="text-end">{{ "%.2f"|format(req.price) }} ريال</td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                    {% endif %}
+
+                    {% if payment.is_refunded %}
+                    <tr>
+                        <td class="text-danger"><strong>استرداد</strong></td>
+                        <td class="text-danger">{{ payment.refund_reason or 'استرداد المبلغ' }}</td>
+                        <td class="text-end text-danger">-{{ "%.2f"|format(payment.refund_amount) }} ريال</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+            <!-- Total Section -->
+            <div class="total-section">
+                <div class="total-row">
+                    <span>المجموع الفرعي:</span>
+                    <span>{{ "%.2f"|format(payment.booking.total_price) }} ريال</span>
+                </div>
+                <div class="total-row">
+                    <span>الضريبة (15% شاملة):</span>
+                    <span>{{ "%.2f"|format(payment.booking.tax_amount) }} ريال</span>
+                </div>
+                <hr>
+                <div class="total-row grand-total">
+                    <span>المبلغ المدفوع في هذه المعاملة:</span>
+                    <span>{{ "%.2f"|format(payment.amount) }} ريال</span>
+                </div>
+            </div>
+
+            {% if payment.notes %}
+            <!-- Notes -->
+            <div class="mt-4">
+                <h6>ملاحظات:</h6>
+                <p class="text-muted">{{ payment.notes }}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Footer -->
+        <div class="invoice-footer">
+            <p>شكراً لاستخدام خدمات فندقنا</p>
+            <p>رقم المعاملة: {{ payment.transaction_id }}</p>
+            <small>تم إصدار هذه الفاتورة في {{ payment.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+        </div>
+    </div>
+
+    <!-- Print Button -->
+    <div class="text-center mt-4 no-print">
+        <button onclick="window.print()" class="btn btn-primary">
+            <i class="bi bi-printer"></i> طباعة الفاتورة
+        </button>
+        <button onclick="window.close()" class="btn btn-secondary ms-2">
+            <i class="bi bi-x-circle"></i> إغلاق
+        </button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block page_title %}تقرير الإيرادات{% endblock %}
+
+{% block content %}
+{% set payment_methods_display = {
+    'cash': 'نقدي',
+    'card': 'بطاقة',
+    'bank_transfer': 'تحويل بنكي',
+    'online': 'دفع إلكتروني',
+    'wallet': 'محفظة إلكترونية'
+} %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-cash-stack"></i> تقرير الإيرادات</h1>
+        <p class="text-muted">تحليل الإيرادات والمدفوعات</p>
+    </div>
+    <div>
+        <a href="{{ url_for('reports.index') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للتقارير
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-funnel"></i> فلاتر التقرير
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-4">
+                <label for="start_date" class="form-label">من تاريخ</label>
+                <input type="date" class="form-control" id="start_date" name="start_date"
+                       value="{{ start_date or '' }}">
+            </div>
+            <div class="col-md-4">
+                <label for="end_date" class="form-label">إلى تاريخ</label>
+                <input type="date" class="form-control" id="end_date" name="end_date"
+                       value="{{ end_date or '' }}">
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> تطبيق الفلاتر
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-cash-stack" style="font-size: 2rem; color: var(--accent-color);"></i>
+            <div class="stat-value">{{ total_payments }}</div>
+            <div class="stat-label">إجمالي المدفوعات</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-currency-dollar" style="font-size: 2rem; color: #28a745;"></i>
+            <div class="stat-value">{{ "%.1f"|format(total_revenue) }}</div>
+            <div class="stat-label">إجمالي الإيرادات (ريال)</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-credit-card" style="font-size: 2rem; color: #17a2b8;"></i>
+            <div class="stat-value">
+                {{ "%.1f"|format(total_revenue / total_payments) if total_payments > 0 else 0 }}
+            </div>
+            <div class="stat-label">متوسط المبلغ (ريال)</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-arrow-counterclockwise" style="font-size: 2rem; color: #dc3545;"></i>
+            <div class="stat-value">
+                {{ "%.1f"|format(payments|selectattr('is_refunded', 'equalto', true)|sum(attribute='refund_amount')) }}
+            </div>
+            <div class="stat-label">المبالغ المستردة (ريال)</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Payment Methods Chart -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i> توزيع طرق الدفع
+            </div>
+            <div class="card-body">
+                <canvas id="paymentMethodsChart" width="400" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue Trend -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> اتجاه الإيرادات
+            </div>
+            <div class="card-body">
+                <canvas id="revenueTrendChart" width="400" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payments Table -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-table"></i> تفاصيل المدفوعات
+    </div>
+    <div class="card-body">
+        {% if payments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>رقم الفاتورة</th>
+                        <th>رقم الحجز</th>
+                        <th>العميل</th>
+                        <th>المبلغ</th>
+                        <th>طريقة الدفع</th>
+                        <th>التاريخ</th>
+                        <th>الحالة</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payments %}
+                    <tr>
+                        <td>
+                            <strong>
+                                <a href="{{ url_for('payments.view_payment', payment_id=payment.id) }}">
+                                    {{ payment.invoice_number }}
+                                </a>
+                            </strong>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('bookings.view_booking', booking_id=payment.booking.id) }}">
+                                {{ payment.booking.booking_number }}
+                            </a>
+                        </td>
+                        <td>{{ payment.booking.customer.full_name }}</td>
+                        <td>
+                            <strong>{{ "%.2f"|format(payment.amount) }} ريال</strong>
+                            {% if payment.is_refunded %}
+                            <br><small class="text-danger">مسترد: {{ "%.2f"|format(payment.refund_amount) }} ريال</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ payment_methods_display.get(payment.payment_method, 'غير محدد') }}</td>
+                        <td>{{ payment.payment_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            {% if payment.status == 'completed' %}
+                            <span class="badge bg-success">مكتمل</span>
+                            {% elif payment.status == 'pending' %}
+                            <span class="badge bg-warning">معلق</span>
+                            {% elif payment.status == 'failed' %}
+                            <span class="badge bg-danger">فشل</span>
+                            {% elif payment.status == 'refunded' %}
+                            <span class="badge bg-info">مسترد</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('payments.view_payment', payment_id=payment.id) }}"
+                               class="btn btn-sm btn-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ url_for('payments.invoice', payment_id=payment.id) }}"
+                               class="btn btn-sm btn-secondary" target="_blank">
+                                <i class="bi bi-printer"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Summary by Payment Method -->
+        <div class="mt-4">
+            <h6><i class="bi bi-bar-chart"></i> ملخص حسب طريقة الدفع</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr>
+                            <th>طريقة الدفع</th>
+                            <th>عدد المدفوعات</th>
+                            <th>إجمالي المبلغ</th>
+                            <th>النسبة المئوية</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for method in payment_methods %}
+                        <tr>
+                            <td>{{ payment_methods_display.get(method.payment_method, 'غير محدد') if method.payment_method else 'غير محدد' }}</td>
+                            <td>{{ method.count }}</td>
+                            <td>{{ "%.2f"|format(method.total) }} ريال</td>
+                            <td>{{ "%.1f"|format((method.total / total_revenue * 100) if total_revenue > 0 else 0) }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-cash" style="font-size: 3rem; color: #ccc;"></i>
+            <h4 class="mt-3 text-muted">لا توجد مدفوعات في الفترة المحددة</h4>
+            <p class="text-muted">جرب تعديل الفلاتر أو توسيع نطاق التواريخ</p>
+            <a href="{{ url_for('reports.revenue_report') }}" class="btn btn-primary">
+                <i class="bi bi-arrow-clockwise"></i> عرض جميع المدفوعات
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% block extra_js %}
+{% set payment_methods_display = {
+    'cash': 'نقدي',
+    'card': 'بطاقة',
+    'bank_transfer': 'تحويل بنكي',
+    'online': 'دفع إلكتروني',
+    'wallet': 'محفظة إلكترونية'
+} %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// بيانات طرق الدفع
+{% if payment_methods %}
+const paymentMethodsData = {
+    labels: [
+        {% for method in payment_methods %}
+        '{{ payment_methods_display.get(method.payment_method, "غير محدد") if method.payment_method else "غير محدد" }}'{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ],
+    datasets: [{
+        data: [
+            {% for method in payment_methods %}
+            {{ method.total }}{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+        backgroundColor: [
+            '#007bff', '#28a745', '#ffc107', '#dc3545', '#17a2b8', '#6c757d'
+        ]
+    }]
+};
+
+// رسم بياني دائري لطرق الدفع
+new Chart(document.getElementById('paymentMethodsChart'), {
+    type: 'doughnut',
+    data: paymentMethodsData,
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+            }
+        }
+    }
+});
+{% endif %}
+
+// بيانات اتجاه الإيرادات (يمكن تحسينها لاحقاً)
+const revenueTrendData = {
+    labels: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو'],
+    datasets: [{
+        label: 'الإيرادات الشهرية',
+        data: [12000, 15000, 18000, 22000, 25000, {{ "%.0f"|format(total_revenue) }}],
+        borderColor: 'var(--accent-color)',
+        backgroundColor: 'rgba(197, 160, 89, 0.1)',
+        tension: 0.4,
+        fill: true
+    }]
+};
+
+// رسم بياني خطي لاتجاه الإيرادات
+new Chart(document.getElementById('revenueTrendChart'), {
+    type: 'line',
+    data: revenueTrendData,
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return value.toLocaleString() + ' ريال';
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}
+

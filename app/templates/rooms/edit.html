@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+
+{% block page_title %}تعديل الغرفة - {{ room.room_number }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-house-gear"></i> تعديل الغرفة</h1>
+        <p class="text-muted">{{ room.room_number }} - {{ room.get_room_type_display() }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('rooms.view_room', room_id=room.id) }}" class="btn btn-info">
+            <i class="bi bi-eye"></i> عرض الغرفة
+        </a>
+        <a href="{{ url_for('rooms.list_rooms') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil-square"></i> تعديل معلومات الغرفة
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="room_number" class="form-label">رقم الغرفة *</label>
+                            <input type="text" class="form-control" id="room_number" name="room_number"
+                                value="{{ room.room_number }}" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="room_type" class="form-label">نوع الغرفة *</label>
+                            <select class="form-select" id="room_type" name="room_type" required>
+                                <option value="single" {% if room.room_type=='single' %}selected{% endif %}>غرفة فردية
+                                </option>
+                                <option value="double" {% if room.room_type=='double' %}selected{% endif %}>غرفة مزدوجة
+                                </option>
+                                <option value="suite" {% if room.room_type=='suite' %}selected{% endif %}>جناح</option>
+                                <option value="presidential" {% if room.room_type=='presidential' %}selected{% endif %}>
+                                    جناح رئاسي</option>
+                                <option value="penthouse" {% if room.room_type=='penthouse' %}selected{% endif %}>
+                                    بنتهاوس</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="floor" class="form-label">الطابق *</label>
+                            <input type="number" class="form-control" id="floor" name="floor" value="{{ room.floor }}"
+                                min="0" max="50" required>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="max_guests" class="form-label">السعة (أشخاص)</label>
+                            <input type="number" class="form-control" id="max_guests" name="max_guests"
+                                value="{{ room.max_guests or 2 }}" min="1" max="10">
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="status" class="form-label">الحالة</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="available" {% if room.status=='available' %}selected{% endif %}>متاحة
+                                </option>
+                                <option value="occupied" {% if room.status=='occupied' %}selected{% endif %}>مشغولة
+                                </option>
+                                <option value="maintenance" {% if room.status=='maintenance' %}selected{% endif %}>صيانة
+                                </option>
+                                <option value="cleaning" {% if room.status=='cleaning' %}selected{% endif %}>تنظيف
+                                </option>
+                                <option value="out_of_order" {% if room.status=='out_of_order' %}selected{% endif %}>
+                                    معطلة</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="price_per_night" class="form-label">السعر الأساسي (ريال) *</label>
+                            <input type="number" class="form-control" id="price_per_night" name="price_per_night"
+                                value="{{ room.price_per_night }}" min="0" step="0.01" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="area_sqm" class="form-label">مساحة الغرفة (م²)</label>
+                            <input type="number" class="form-control" id="area_sqm" name="area_sqm"
+                                value="{{ room.area_sqm }}" min="10" max="500">
+                        </div>
+                    </div>
+
+                    <!-- المرافق -->
+                    <div class="mb-3">
+                        <label class="form-label">المرافق والخدمات</label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_balcony" name="has_balcony"
+                                        {% if room.has_balcony %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_balcony">
+                                        <i class="bi bi-house"></i> شرفة
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_kitchen" name="has_kitchen"
+                                        {% if room.has_kitchen %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_kitchen">
+                                        <i class="bi bi-cup-hot"></i> مطبخ
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_minibar" name="has_minibar"
+                                        {% if room.has_minibar %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_minibar">
+                                        <i class="bi bi-cup-straw"></i> ميني بار
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_safe" name="has_safe" {% if
+                                        room.has_safe %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_safe">
+                                        <i class="bi bi-shield-lock"></i> خزنة أمان
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_jacuzzi" name="has_jacuzzi"
+                                        {% if room.has_jacuzzi %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_jacuzzi">
+                                        <i class="bi bi-droplet"></i> جاكوزي
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_tv" name="has_tv" {% if
+                                        room.has_tv %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_tv">
+                                        <i class="bi bi-tv"></i> تلفزيون
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_wifi" name="has_wifi" {% if
+                                        room.has_wifi %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_wifi">
+                                        <i class="bi bi-wifi"></i> واي فاي
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_ac" name="has_ac" {% if
+                                        room.has_ac %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_ac">
+                                        <i class="bi bi-snow"></i> تكييف
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_sea_view"
+                                        name="has_sea_view" {% if room.has_sea_view %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_sea_view">
+                                        <i class="bi bi-water"></i> إطلالة بحرية
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="is_accessible"
+                                        name="is_accessible" {% if room.is_accessible %}checked{% endif %}>
+                                    <label class="form-check-label" for="is_accessible">
+                                        <i class="bi bi-person-wheelchair"></i> مناسب لذوي الاحتياجات الخاصة
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">وصف الغرفة</label>
+                        <textarea class="form-control" id="description" name="description"
+                            rows="3">{{ room.description }}</textarea>
+                    </div>
+
+                    <!-- معلومات النظام -->
+                    <div class="card border-info mt-4">
+                        <div class="card-header bg-info text-white">
+                            <i class="bi bi-info-circle"></i> معلومات النظام
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>تاريخ الإنشاء:</strong> {{ room.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </p>
+                                    <p><strong>آخر تحديث:</strong> {{ room.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>عدد الحجوزات:</strong> {{ room.bookings.count() }}</p>
+                                    <p><strong>معدل الإشغال:</strong>
+                                        {% set total_bookings = room.bookings.count() %}
+                                        {% if total_bookings > 0 %}
+                                        {% set completed_bookings =
+                                        room.bookings.filter_by(status='checked_out').count() %}
+                                        {{ "%.1f"|format((completed_bookings / total_bookings) * 100) }}%
+                                        {% else %}
+                                        0%
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> حفظ التغييرات
+                        </button>
+                        <a href="{{ url_for('rooms.view_room', room_id=room.id) }}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- آخر الحجوزات -->
+        {% if room.bookings %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-calendar-check"></i> آخر الحجوزات
+            </div>
+            <div class="card-body">
+                {% for booking in room.bookings[:5] %}
+                <div class="mb-2 p-2 border rounded">
+                    <small class="text-muted">{{ booking.check_in_date.strftime('%Y-%m-%d') }}</small>
+                    <p class="mb-1"><strong>{{ booking.customer.full_name }}</strong></p>
+                    <span class="badge bg-primary">{{ booking.status }}</span>
+                </div>
+                {% endfor %}
+
+                <a href="{{ url_for('rooms.view_room', room_id=room.id) }}#bookings"
+                    class="btn btn-sm btn-outline-primary w-100 mt-2">
+                    عرض جميع الحجوزات
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- إحصائيات الغرفة -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> إحصائيات الغرفة
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-primary">{{ room.bookings.count() }}</div>
+                        <small class="text-muted">حجوزات</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-success">{{ "%.0f"|format(room.price_per_night) }}</div>
+                        <small class="text-muted">ريال/ليلة</small>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">معدل الإشغال:</small>
+                    {% set occupied_days = 0 %}
+                    {% set total_days = 30 %} {# افتراضياً شهر واحد #}
+                    <p class="mb-1">{{ "%.1f"|format((occupied_days / total_days) * 100) }}%</p>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">آخر حجز:</small>
+                    {% if room.bookings.count() > 0 %}
+                    {% set latest_booking = room.bookings.all()|sort(attribute='check_in_date', reverse=true)|first %}
+                    <p class="mb-1">{{ latest_booking.check_in_date.strftime('%Y-%m-%d') }}</p>
+                    {% else %}
+                    <p class="mb-1">لا توجد حجوزات</p>
+                    {% endif %}
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">الحالة الحالية:</small>
+                    <p class="mb-1">
+                        {% if room.status == 'available' %}
+                        <span class="badge bg-success">متاحة</span>
+                        {% elif room.status == 'occupied' %}
+                        <span class="badge bg-danger">مشغولة</span>
+                        {% elif room.status == 'maintenance' %}
+                        <span class="badge bg-warning">صيانة</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ room.status }}</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- إجراءات سريعة -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> إجراءات سريعة
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('bookings.add_booking', room_id=room.id) }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> حجز جديد
+                    </a>
+                    <a href="{{ url_for('rooms.view_room', room_id=room.id) }}" class="btn btn-info">
+                        <i class="bi bi-eye"></i> عرض التفاصيل
+                    </a>
+                    {% if current_user.is_admin() %}
+                    <button type="button" class="btn btn-danger"
+                        onclick="deleteRoom({{ room.id }}, '{{ room.room_number }}')">
+                        <i class="bi bi-trash"></i> حذف الغرفة
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+{% if current_user.is_admin() %}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-trash"></i> حذف الغرفة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>هل أنت متأكد من رغبتك في حذف الغرفة <strong id="deleteRoomNumber"></strong>؟</p>
+                {% if room.bookings %}
+                <div class="alert alert-warning">
+                    <small>تحذير: هذه الغرفة لديها {{ room.bookings.count() }} حجوزات. حذف الغرفة سيؤثر على سجلات
+                        الحجوزات.</small>
+                </div>
+                {% endif %}
+                <div class="alert alert-danger">
+                    <small>هذا الإجراء لا يمكن التراجع عنه.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <form id="deleteForm" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">حذف</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% block extra_js %}
+<script>
+    function deleteRoom(roomId, roomNumber) {
+        document.getElementById('deleteRoomNumber').textContent = roomNumber;
+        document.getElementById('deleteForm').action = `/rooms/delete/${roomId}`;
+
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    }
+
+    // التحقق من صحة البيانات
+    document.querySelector('form').addEventListener('submit', function (e) {
+        const pricePerNight = document.getElementById('price_per_night').value;
+
+        if (parseFloat(pricePerNight) <= 0) {
+            e.preventDefault();
+            alert('السعر الأساسي يجب أن يكون أكبر من صفر');
+            return;
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}

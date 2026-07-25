@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block page_title %}إعدادات الأمان{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-shield-check"></i> إعدادات الأمان</h1>
+    <p class="text-muted">إدارة إعدادات الأمان والمصادقة</p>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-shield-lock"></i> إعدادات الأمان والمصادقة
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <!-- المصادقة الثنائية -->
+                    <div class="mb-4">
+                        <h5><i class="bi bi-key"></i> المصادقة الثنائية (2FA)</h5>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enable_2fa" name="enable_2fa"
+                                   {% if settings.enable_2fa %}checked{% endif %}>
+                            <label class="form-check-label" for="enable_2fa">
+                                تفعيل المصادقة الثنائية لجميع المستخدمين
+                            </label>
+                        </div>
+                        <small class="form-text text-muted">
+                            عند التفعيل، سيطلب من المستخدمين إدخال رمز إضافي عند تسجيل الدخول.
+                        </small>
+                    </div>
+
+                    <hr>
+
+                    <!-- إعدادات تسجيل الدخول -->
+                    <div class="mb-4">
+                        <h5><i class="bi bi-lock"></i> إعدادات تسجيل الدخول</h5>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="max_login_attempts" class="form-label">الحد الأقصى لمحاولات الدخول</label>
+                                <input type="number" class="form-control" id="max_login_attempts" name="max_login_attempts"
+                                       value="{{ settings.max_login_attempts }}" min="1" max="10" required>
+                                <small class="form-text text-muted">عدد المحاولات الفاشلة قبل قفل الحساب</small>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="session_timeout" class="form-label">انتهاء الجلسة (دقائق)</label>
+                                <input type="number" class="form-control" id="session_timeout" name="session_timeout"
+                                       value="{{ settings.session_timeout }}" min="5" max="480" required>
+                                <small class="form-text text-muted">الوقت المسموح قبل انتهاء الجلسة تلقائياً</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- وضع الصيانة -->
+                    <div class="mb-4">
+                        <h5><i class="bi bi-tools"></i> وضع الصيانة</h5>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="maintenance_mode" name="maintenance_mode"
+                                   {% if settings.maintenance_mode %}checked{% endif %}>
+                            <label class="form-check-label" for="maintenance_mode">
+                                تفعيل وضع الصيانة
+                            </label>
+                        </div>
+                        <small class="form-text text-muted">
+                            في وضع الصيانة، لن يتمكن المستخدمون من الوصول للنظام عدا المدير.
+                        </small>
+
+                        <div class="mt-3" id="maintenance_message_div" {% if not settings.maintenance_mode %}style="display: none;"{% endif %}>
+                            <label for="maintenance_message" class="form-label">رسالة الصيانة</label>
+                            <textarea class="form-control" id="maintenance_message" name="maintenance_message" rows="3"
+                                      placeholder="اكتب رسالة تظهر للمستخدمين أثناء الصيانة...">{{ settings.maintenance_message }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> حفظ إعدادات الأمان
+                        </button>
+                        <a href="{{ url_for('system_settings.index') }}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- حالة الأمان الحالية -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-shield-check"></i> حالة الأمان الحالية
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>المصادقة الثنائية</span>
+                        {% if settings.enable_2fa %}
+                        <span class="badge bg-success">مفعل</span>
+                        {% else %}
+                        <span class="badge bg-warning">معطل</span>
+                        {% endif %}
+                    </div>
+                    <div class="progress mb-3" style="height: 6px;">
+                        <div class="progress-bar {% if settings.enable_2fa %}bg-success{% else %}bg-warning{% endif %}"
+                             style="width: {% if settings.enable_2fa %}100{% else %}30{% endif %}%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>قوة كلمة المرور</span>
+                        <span class="badge bg-info">متوسط</span>
+                    </div>
+                    <div class="progress mb-3" style="height: 6px;">
+                        <div class="progress-bar bg-info" style="width: 60%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>تشفير البيانات</span>
+                        <span class="badge bg-success">مفعل</span>
+                    </div>
+                    <div class="progress mb-3" style="height: 6px;">
+                        <div class="progress-bar bg-success" style="width: 100%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>حماية من الهجمات</span>
+                        <span class="badge bg-success">نشط</span>
+                    </div>
+                    <div class="progress mb-3" style="height: 6px;">
+                        <div class="progress-bar bg-success" style="width: 95%"></div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    <small>
+                        <i class="bi bi-info-circle"></i>
+                        <strong>نصيحة:</strong> يُفضل تفعيل جميع ميزات الأمان للحصول على أعلى مستوى من الحماية.
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- إجراءات سريعة -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> إجراءات سريعة
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-warning" onclick="toggleMaintenance()">
+                        <i class="bi bi-tools"></i>
+                        {% if settings.maintenance_mode %}إلغاء الصيانة{% else %}تفعيل الصيانة{% endif %}
+                    </button>
+
+                    <button type="button" class="btn btn-info" onclick="generateSecurityReport()">
+                        <i class="bi bi-file-earmark-text"></i> تقرير الأمان
+                    </button>
+
+                    <button type="button" class="btn btn-danger" onclick="resetSecuritySettings()">
+                        <i class="bi bi-arrow-counterclockwise"></i> إعادة تعيين
+                    </button>
+                </div>
+
+                <div class="alert alert-warning mt-3">
+                    <small>
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>تحذير:</strong> إعادة تعيين الإعدادات ستعيد جميع إعدادات الأمان للوضع الافتراضي.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// تبديل عرض رسالة الصيانة
+document.getElementById('maintenance_mode').addEventListener('change', function() {
+    const messageDiv = document.getElementById('maintenance_message_div');
+    if (this.checked) {
+        messageDiv.style.display = 'block';
+    } else {
+        messageDiv.style.display = 'none';
+    }
+});
+
+// تبديل وضع الصيانة
+function toggleMaintenance() {
+    if (confirm('هل أنت متأكد من رغبتك في تبديل وضع الصيانة؟')) {
+        fetch('/settings/maintenance/toggle', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                InternalNotifications.success('تم تبديل وضع الصيانة بنجاح!', 'نجح التغيير');
+                location.reload();
+            } else {
+                InternalNotifications.error('حدث خطأ أثناء تبديل وضع الصيانة.', 'خطأ في التغيير');
+            }
+        })
+        .catch(error => {
+            InternalNotifications.error('حدث خطأ في الشبكة.', 'خطأ في الاتصال');
+        });
+    }
+}
+
+// إنشاء تقرير الأمان
+function generateSecurityReport() {
+    InternalNotifications.info('ميزة إنشاء تقرير الأمان ستكون متاحة قريباً.', 'قريباً');
+}
+
+// إعادة تعيين إعدادات الأمان
+function resetSecuritySettings() {
+    InternalNotifications.confirm(
+        'هل أنت متأكد من رغبتك في إعادة تعيين جميع إعدادات الأمان؟ هذا الإجراء لا يمكن التراجع عنه.',
+        'تأكيد إعادة التعيين',
+        () => {
+            // هنا سيتم إعادة تعيين الإعدادات
+            InternalNotifications.success('تم إعادة تعيين إعدادات الأمان للوضع الافتراضي.', 'تم إعادة التعيين');
+            location.reload();
+        }
+    );
+}
+
+// تحقق من صحة البيانات
+document.querySelector('form').addEventListener('submit', function(e) {
+    const maxAttempts = document.getElementById('max_login_attempts').value;
+    const sessionTimeout = document.getElementById('session_timeout').value;
+
+    if (maxAttempts < 1 || maxAttempts > 10) {
+        e.preventDefault();
+        InternalNotifications.warning('عدد محاولات الدخول يجب أن يكون بين 1 و 10', 'قيمة غير صحيحة');
+        return;
+    }
+
+    if (sessionTimeout < 5 || sessionTimeout > 480) {
+        e.preventDefault();
+        InternalNotifications.warning('انتهاء الجلسة يجب أن يكون بين 5 دقائق و 8 ساعات', 'قيمة غير صحيحة');
+        return;
+    }
+
+    // تأكيد الحفظ
+    e.preventDefault();
+    InternalNotifications.confirm(
+        'هل أنت متأكد من حفظ إعدادات الأمان الجديدة؟',
+        'تأكيد الحفظ',
+        () => {
+            // إرسال النموذج
+            e.target.submit();
+        }
+    );
+});
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+
+{% block page_title %}خريطة الكاميرات{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-map"></i> خريطة الكاميرات</h1>
+        <p class="text-muted">عرض مواقع جميع الكاميرات في الفندق</p>
+    </div>
+    <div>
+        <a href="{{ url_for('surveillance.list_cameras') }}" class="btn btn-secondary">
+            <i class="bi bi-list"></i> قائمة الكاميرات
+        </a>
+        <a href="{{ url_for('surveillance.dashboard') }}" class="btn btn-primary">
+            <i class="bi bi-house"></i> لوحة المراقبة
+        </a>
+    </div>
+</div>
+
+<!-- إحصائيات سريعة -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-camera" style="font-size: 2rem; color: var(--accent-color);"></i>
+            <div class="stat-value">{{ cameras|length }}</div>
+            <div class="stat-label">إجمالي الكاميرات</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-camera-video" style="font-size: 2rem; color: #28a745;"></i>
+            <div class="stat-value">{{ cameras|selectattr('status', 'equalto', 'active')|list|length }}</div>
+            <div class="stat-label">كاميرات نشطة</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-dash-circle" style="font-size: 2rem; color: #dc3545;"></i>
+            <div class="stat-value">{{ cameras|selectattr('status', 'equalto', 'offline')|list|length }}</div>
+            <div class="stat-label">كاميرات غير متصلة</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-tools" style="font-size: 2rem; color: #ffc107;"></i>
+            <div class="stat-value">{{ cameras|selectattr('status', 'equalto', 'maintenance')|list|length }}</div>
+            <div class="stat-label">في الصيانة</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- خريطة الفندق -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-map"></i> خريطة الفندق ومواقع الكاميرات
+            </div>
+            <div class="card-body">
+                <!-- خريطة الفندق (محاكاة بسيطة) -->
+                <div class="hotel-map" style="position: relative; height: 600px; background: linear-gradient(45deg, #f8f9fa 25%, transparent 25%), linear-gradient(-45deg, #f8f9fa 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f8f9fa 75%), linear-gradient(-45deg, transparent 75%, #f8f9fa 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px; border: 2px solid #dee2e6; border-radius: 8px;">
+
+                    <!-- الطوابق -->
+                    {% set floors = cameras|groupby('floor') %}
+                    {% for floor_group in floors %}
+                    {% set floor = floor_group.grouper %}
+                    {% set floor_cameras = floor_group.list %}
+
+                    <!-- طابق {{ floor }} -->
+                    <div class="floor-section" style="position: absolute; {% if floor == 0 %}bottom: 20px; left: 20px; width: calc(100% - 40px); height: 120px;{% elif floor == 1 %}bottom: 160px; left: 20px; width: calc(100% - 40px); height: 120px;{% elif floor == 2 %}bottom: 300px; left: 20px; width: calc(100% - 40px); height: 120px;{% else %}bottom: {{ 20 + (floor * 140) }}px; left: 20px; width: calc(100% - 40px); height: 120px;{% endif %} border: 1px solid #6c757d; background: rgba(255, 255, 255, 0.9); border-radius: 4px; display: flex; align-items: center; justify-content: space-around;">
+
+                        <!-- عنوان الطابق -->
+                        <div class="floor-label" style="position: absolute; top: -25px; left: 10px; background: #6c757d; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.8rem;">
+                            الطابق {{ floor }}
+                        </div>
+
+                        <!-- الكاميرات في الطابق -->
+                        {% for camera in floor_cameras %}
+                        <div class="camera-marker" style="position: relative; cursor: pointer;" onclick="showCameraDetails({{ camera.id }})" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ camera.camera_name }} - {{ camera.location }}">
+                            <!-- أيقونة الكاميرا -->
+                            <div class="camera-icon {% if camera.status == 'active' %}text-success{% elif camera.status == 'offline' %}text-danger{% else %}text-warning{% endif %}" style="font-size: 2rem;">
+                                <i class="bi bi-camera"></i>
+                            </div>
+
+                            <!-- حالة الكاميرا -->
+                            <div class="camera-status" style="position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 50%; {% if camera.status == 'active' %}background: #28a745;{% elif camera.status == 'offline' %}background: #dc3545;{% else %}background: #ffc107;{% endif %} border: 2px solid white; box-shadow: 0 0 0 1px rgba(0,0,0,0.1);"></div>
+
+                            <!-- اسم الكاميرا -->
+                            <div class="camera-name text-center mt-1" style="font-size: 0.7rem; color: #495057;">
+                                {{ camera.camera_name }}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <!-- عناصر إضافية للخريطة -->
+                    <!-- المدخل الرئيسي -->
+                    <div class="map-element entrance" style="position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); text-align: center;">
+                        <i class="bi bi-door-open" style="font-size: 1.5rem; color: #28a745;"></i>
+                        <div style="font-size: 0.8rem; color: #28a745; margin-top: 5px;">المدخل الرئيسي</div>
+                    </div>
+
+                    <!-- موقف السيارات -->
+                    <div class="map-element parking" style="position: absolute; bottom: 10px; right: 20px; text-align: center;">
+                        <i class="bi bi-car-front" style="font-size: 1.5rem; color: #17a2b8;"></i>
+                        <div style="font-size: 0.8rem; color: #17a2b8; margin-top: 5px;">موقف السيارات</div>
+                    </div>
+
+                    <!-- المسبح -->
+                    <div class="map-element pool" style="position: absolute; top: 20px; right: 20px; text-align: center;">
+                        <i class="bi bi-water" style="font-size: 1.5rem; color: #0dcaf0;"></i>
+                        <div style="font-size: 0.8rem; color: #0dcaf0; margin-top: 5px;">المسبح</div>
+                    </div>
+
+                    <!-- المطعم -->
+                    <div class="map-element restaurant" style="position: absolute; top: 20px; left: 20px; text-align: center;">
+                        <i class="bi bi-cup-hot" style="font-size: 1.5rem; color: #fd7e14;"></i>
+                        <div style="font-size: 0.8rem; color: #fd7e14; margin-top: 5px;">المطعم</div>
+                    </div>
+                </div>
+
+                <!-- أسطورة الخريطة -->
+                <div class="map-legend mt-3 p-3 bg-light rounded">
+                    <h6><i class="bi bi-info-circle"></i> دليل الخريطة</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>حالة الكاميرات:</h6>
+                            <div class="d-flex align-items-center mb-2">
+                                <div style="width: 12px; height: 12px; border-radius: 50%; background: #28a745; margin-left: 10px;"></div>
+                                <span class="me-3">نشطة</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <div style="width: 12px; height: 12px; border-radius: 50%; background: #dc3545; margin-left: 10px;"></div>
+                                <span class="me-3">غير متصلة</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <div style="width: 12px; height: 12px; border-radius: 50%; background: #ffc107; margin-left: 10px;"></div>
+                                <span class="me-3">صيانة</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>عناصر الفندق:</h6>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="bi bi-door-open text-success me-2"></i>
+                                <span>المدخل الرئيسي</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="bi bi-car-front text-info me-2"></i>
+                                <span>موقف السيارات</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="bi bi-water text-primary me-2"></i>
+                                <span>المسبح</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="bi bi-cup-hot text-warning me-2"></i>
+                                <span>المطعم</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- قائمة الكاميرات وإحصائيات -->
+    <div class="col-md-4">
+        <!-- قائمة الكاميرات -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-list"></i> قائمة الكاميرات
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                {% for camera in cameras %}
+                <div class="camera-item d-flex align-items-center justify-content-between p-2 border-bottom" onclick="showCameraDetails({{ camera.id }})" style="cursor: pointer;">
+                    <div class="d-flex align-items-center">
+                        <div class="camera-icon me-3 {% if camera.status == 'active' %}text-success{% elif camera.status == 'offline' %}text-danger{% else %}text-warning{% endif %}">
+                            <i class="bi bi-camera"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold">{{ camera.camera_name }}</div>
+                            <small class="text-muted">{{ camera.location }}</small>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="badge
+                            {% if camera.status == 'active' %}bg-success
+                            {% elif camera.status == 'offline' %}bg-danger
+                            {% else %}bg-warning{% endif %}">
+                            {{ camera.get_status_display() }}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- إحصائيات حسب الطابق -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> إحصائيات حسب الطابق
+            </div>
+            <div class="card-body">
+                {% set floor_stats = {} %}
+                {% for camera in cameras %}
+                    {% set floor = camera.floor or 0 %}
+                    {% if floor not in floor_stats %}
+                        {% set _ = floor_stats.update({floor: {'total': 0, 'active': 0, 'offline': 0, 'maintenance': 0}}) %}
+                    {% endif %}
+                    {% set _ = floor_stats[floor].update({'total': floor_stats[floor]['total'] + 1}) %}
+                    {% if camera.status == 'active' %}
+                        {% set _ = floor_stats[floor].update({'active': floor_stats[floor]['active'] + 1}) %}
+                    {% elif camera.status == 'offline' %}
+                        {% set _ = floor_stats[floor].update({'offline': floor_stats[floor]['offline'] + 1}) %}
+                    {% elif camera.status == 'maintenance' %}
+                        {% set _ = floor_stats[floor].update({'maintenance': floor_stats[floor]['maintenance'] + 1}) %}
+                    {% endif %}
+                {% endfor %}
+
+                {% for floor, stats in floor_stats.items() %}
+                <div class="floor-stat mb-3 p-3 border rounded">
+                    <h6 class="mb-2">الطابق {{ floor }}</h6>
+                    <div class="row text-center">
+                        <div class="col-3">
+                            <div class="h5 text-primary">{{ stats.total }}</div>
+                            <small class="text-muted">إجمالي</small>
+                        </div>
+                        <div class="col-3">
+                            <div class="h5 text-success">{{ stats.active }}</div>
+                            <small class="text-muted">نشطة</small>
+                        </div>
+                        <div class="col-3">
+                            <div class="h5 text-danger">{{ stats.offline }}</div>
+                            <small class="text-muted">غير متصلة</small>
+                        </div>
+                        <div class="col-3">
+                            <div class="h5 text-warning">{{ stats.maintenance }}</div>
+                            <small class="text-muted">صيانة</small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal لتفاصيل الكاميرا -->
+<div class="modal fade" id="cameraModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-camera"></i> <span id="cameraModalTitle"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="cameraModalBody">
+                <!-- سيتم ملء المحتوى عبر JavaScript -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                <button type="button" class="btn btn-primary" id="viewCameraBtn">عرض الكاميرا</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// بيانات الكاميرات للـ JavaScript
+const camerasData = [
+    {% for camera in cameras %}
+    {
+        id: {{ camera.id }},
+        name: "{{ camera.camera_name }}",
+        location: "{{ camera.location }}",
+        status: "{{ camera.status }}",
+        type: "{{ camera.get_camera_type_display() }}",
+        floor: {{ camera.floor or 0 }},
+        has_motion: {{ camera.has_motion_detection|tojson }},
+        has_audio: {{ camera.has_audio|tojson }},
+        is_recording: {{ camera.is_recording|tojson }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+];
+
+// عرض تفاصيل الكاميرا
+function showCameraDetails(cameraId) {
+    const camera = camerasData.find(c => c.id === cameraId);
+    if (!camera) return;
+
+    // تحديث عنوان المودال
+    document.getElementById('cameraModalTitle').textContent = camera.name;
+
+    // تحديث محتوى المودال
+    const modalBody = document.getElementById('cameraModalBody');
+    modalBody.innerHTML = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6>معلومات أساسية</h6>
+                <p><strong>الموقع:</strong> ${camera.location}</p>
+                <p><strong>الطابق:</strong> ${camera.floor}</p>
+                <p><strong>النوع:</strong> ${camera.type}</p>
+                <p><strong>الحالة:</strong>
+                    <span class="badge ${camera.status === 'active' ? 'bg-success' : camera.status === 'offline' ? 'bg-danger' : 'bg-warning'}">
+                        ${camera.status === 'active' ? 'نشطة' : camera.status === 'offline' ? 'غير متصلة' : 'صيانة'}
+                    </span>
+                </p>
+            </div>
+            <div class="col-md-6">
+                <h6>المميزات</h6>
+                <div class="mb-2">
+                    ${camera.has_motion ? '<span class="badge bg-info me-1">كشف حركة</span>' : '<span class="badge bg-secondary me-1">بدون كشف حركة</span>'}
+                    ${camera.has_audio ? '<span class="badge bg-success me-1">صوت</span>' : '<span class="badge bg-secondary me-1">بدون صوت</span>'}
+                    ${camera.is_recording ? '<span class="badge bg-danger me-1">تسجيل</span>' : '<span class="badge bg-secondary me-1">بدون تسجيل</span>'}
+                </div>
+            </div>
+        </div>
+    `;
+
+    // تحديث زر العرض
+    document.getElementById('viewCameraBtn').onclick = () => {
+        window.location.href = `/surveillance/view/${cameraId}`;
+    };
+
+    // عرض المودال
+    const modal = new bootstrap.Modal(document.getElementById('cameraModal'));
+    modal.show();
+}
+
+// تهيئة tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    // تهيئة tooltips للكاميرات
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // إضافة تأثير hover للكاميرات
+    const cameraMarkers = document.querySelectorAll('.camera-marker');
+    cameraMarkers.forEach(marker => {
+        marker.addEventListener('mouseenter', function() {
+            this.style.transform = 'scale(1.1)';
+            this.style.transition = 'transform 0.2s';
+        });
+
+        marker.addEventListener('mouseleave', function() {
+            this.style.transform = 'scale(1)';
+        });
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}
+

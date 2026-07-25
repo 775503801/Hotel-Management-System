@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block page_title %}إدارة الحجوزات{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-calendar-check"></i> الحجوزات</h1>
+        <p class="text-muted">إدارة حجوزات الفندق والنزلاء</p>
+    </div>
+    {% if current_user.can_manage_bookings() %}
+    <a href="{{ url_for('bookings.add_booking') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> حجز جديد
+    </a>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <form method="GET" class="d-flex gap-2">
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="">جميع الحالات</option>
+                        <option value="confirmed" {% if status_filter == 'confirmed' %}selected{% endif %}>مؤكد</option>
+                        <option value="checked_in" {% if status_filter == 'checked_in' %}selected{% endif %}>مسجل دخول</option>
+                        <option value="checked_out" {% if status_filter == 'checked_out' %}selected{% endif %}>مسجل خروج</option>
+                        <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>مكتمل</option>
+                        <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>ملغي</option>
+                    </select>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body">
+        {% if bookings %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>رقم الحجز</th>
+                        <th>العميل</th>
+                        <th>الغرفة</th>
+                        <th>تاريخ الدخول</th>
+                        <th>تاريخ الخروج</th>
+                        <th>الحالة</th>
+                        <th>المبلغ</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                    <tr>
+                        <td>
+                            <strong>
+                                <a href="{{ url_for('bookings.view_booking', booking_id=booking.id) }}">
+                                    {{ booking.booking_number }}
+                                </a>
+                            </strong>
+                        </td>
+                        <td>{{ booking.customer.full_name }}</td>
+                        <td>{{ booking.room.room_number }} - {{ booking.room.room_type }}</td>
+                        <td>{{ booking.check_in_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ booking.check_out_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if booking.status == 'confirmed' %}
+                            <span class="badge bg-warning">مؤكد</span>
+                            {% elif booking.status == 'checked_in' %}
+                            <span class="badge bg-success">مسجل دخول</span>
+                            {% elif booking.status == 'checked_out' %}
+                            <span class="badge bg-info">مسجل خروج</span>
+                            {% elif booking.status == 'completed' %}
+                            <span class="badge bg-secondary">مكتمل</span>
+                            {% elif booking.status == 'cancelled' %}
+                            <span class="badge bg-danger">ملغي</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ "%.2f"|format(booking.total_price) }} ريال</td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('bookings.view_booking', booking_id=booking.id) }}"
+                                   class="btn btn-sm btn-info">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if current_user.can_manage_bookings() %}
+                                {% if booking.status == 'confirmed' %}
+                                <form method="POST" action="{{ url_for('bookings.check_in', booking_id=booking.id) }}"
+                                      style="display: inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-success"
+                                            onclick="return confirm('هل أنت متأكد من تسجيل دخول هذا الحجز؟')">
+                                        <i class="bi bi-box-arrow-in-right"></i>
+                                    </button>
+                                </form>
+                                {% elif booking.status == 'checked_in' %}
+                                <form method="POST" action="{{ url_for('bookings.check_out', booking_id=booking.id) }}"
+                                      style="display: inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-warning"
+                                            onclick="return confirm('هل أنت متأكد من تسجيل خروج هذا الحجز؟')">
+                                        <i class="bi bi-box-arrow-left"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-calendar-x" style="font-size: 3rem; color: #ccc;"></i>
+            <h4 class="mt-3 text-muted">لا توجد حجوزات</h4>
+            {% if status_filter %}
+            <p class="text-muted">لم يتم العثور على حجوزات بهذه الحالة</p>
+            <a href="{{ url_for('bookings.list_bookings') }}" class="btn btn-primary">
+                <i class="bi bi-arrow-clockwise"></i> عرض الكل
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

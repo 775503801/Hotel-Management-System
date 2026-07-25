@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block page_title %}إضافة كاميرا جديدة{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-camera"></i> إضافة كاميرا جديدة</h1>
+    <p class="text-muted">إضافة كاميرا مراقبة جديدة لنظام الأمان</p>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-plus-circle"></i> بيانات الكاميرا
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="camera_id" class="form-label">معرف الكاميرا *</label>
+                            <input type="text" class="form-control" id="camera_id" name="camera_id" required
+                                pattern="^[A-Z0-9_]+$" title="فقط حروف كبيرة وأرقام وشرطة سفلية">
+                            <small class="form-text text-muted">مثال: CAM001</small>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="camera_name" class="form-label">اسم الكاميرا *</label>
+                            <input type="text" class="form-control" id="camera_name" name="camera_name" required>
+                            <small class="form-text text-muted">اسم وصفي للكاميرا</small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="location" class="form-label">الموقع *</label>
+                            <select class="form-select" id="location" name="location" required>
+                                <option value="">اختر الموقع</option>
+                                <option value="entrance">المدخل الرئيسي</option>
+                                <option value="lobby">الاستقبال</option>
+                                <option value="corridor_floor_1">الممر - الطابق الأول</option>
+                                <option value="corridor_floor_2">الممر - الطابق الثاني</option>
+                                <option value="corridor_floor_3">الممر - الطابق الثالث</option>
+                                <option value="parking">موقف السيارات</option>
+                                <option value="restaurant">المطعم</option>
+                                <option value="pool">المسبح</option>
+                                <option value="gym">النادي الرياضي</option>
+                                <option value="elevator">المصعد</option>
+                                <option value="staircase">الدرج</option>
+                                <option value="storage">المخزن</option>
+                                <option value="back_entrance">المدخل الخلفي</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="camera_type" class="form-label">نوع الكاميرا</label>
+                            <select class="form-select" id="camera_type" name="camera_type">
+                                <option value="dome">قبة (Dome)</option>
+                                <option value="bullet">أسطوانية (Bullet)</option>
+                                <option value="ptz">متحركة (PTZ)</option>
+                                <option value="fixed">ثابتة (Fixed)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="ip_address" class="form-label">عنوان IP *</label>
+                            <input type="text" class="form-control" id="ip_address" name="ip_address" required
+                                pattern="^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$">
+                            <small class="form-text text-muted">مثال: 192.168.1.100</small>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="resolution" class="form-label">الجودة</label>
+                            <select class="form-select" id="resolution" name="resolution">
+                                <option value="720p">720p HD</option>
+                                <option value="1080p">1080p Full HD</option>
+                                <option value="4K">4K Ultra HD</option>
+                                <option value="">غير محدد</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="floor" class="form-label">الطابق</label>
+                            <input type="number" class="form-control" id="floor" name="floor" min="0" max="20">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="rtsp_url" class="form-label">رابط البث المباشر (RTSP) *</label>
+                        <input type="url" class="form-control" id="rtsp_url" name="rtsp_url" required
+                            placeholder="rtsp://username:password@ip:port/stream">
+                        <small class="form-text text-muted">هذا الحقل إلزامي لتشغيل البث المباشر في النظام</small>
+                    </div>
+
+                    <!-- الميزات -->
+                    <div class="mb-3">
+                        <label class="form-label">الميزات المتاحة</label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_audio" name="has_audio">
+                                    <label class="form-check-label" for="has_audio">
+                                        <i class="bi bi-volume-up"></i> صوت
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_night_vision"
+                                        name="has_night_vision" checked>
+                                    <label class="form-check-label" for="has_night_vision">
+                                        <i class="bi bi-moon"></i> رؤية ليلية
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_motion_detection"
+                                        name="has_motion_detection" checked>
+                                    <label class="form-check-label" for="has_motion_detection">
+                                        <i class="bi bi-person-walking"></i> كشف حركة
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_face_recognition"
+                                        name="has_face_recognition">
+                                    <label class="form-check-label" for="has_face_recognition">
+                                        <i class="bi bi-person-bounding-box"></i> تعرف وجوه
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="alert_enabled"
+                                        name="alert_enabled" checked>
+                                    <label class="form-check-label" for="alert_enabled">
+                                        <i class="bi bi-bell"></i> تفعيل التنبيهات
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">وصف إضافي</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"
+                            placeholder="وصف تفصيلي للكاميرا وموقعها..."></textarea>
+                    </div>
+
+                    <!-- ملخص الإعدادات -->
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle"></i> ملخص الإعدادات</h6>
+                        <div id="settingsSummary">
+                            <p class="mb-1"><strong>الكاميرا:</strong> <span id="summaryName">-</span></p>
+                            <p class="mb-1"><strong>الموقع:</strong> <span id="summaryLocation">-</span></p>
+                            <p class="mb-1"><strong>الميزات:</strong> <span id="summaryFeatures">-</span></p>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> إضافة الكاميرا
+                        </button>
+                        <a href="{{ url_for('surveillance.list_cameras') }}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- دليل الإعداد -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-question-circle"></i> دليل الإعداد
+            </div>
+            <div class="card-body">
+                <h6>معرف الكاميرا:</h6>
+                <p class="small">يجب أن يكون فريداً ويتكون من حروف كبيرة وأرقام فقط</p>
+
+                <h6>عنوان IP:</h6>
+                <p class="small">عنوان IP للكاميرا في الشبكة المحلية</p>
+
+                <h6>رابط RTSP:</h6>
+                <p class="small">للبث المباشر، يتطلب اسم مستخدم وكلمة مرور</p>
+
+                <hr>
+
+                <h6>أنواع الكاميرات:</h6>
+                <ul class="small mb-0">
+                    <li><strong>قبة:</strong> تغطية 360 درجة</li>
+                    <li><strong>أسطوانية:</strong> تركيز على منطقة معينة</li>
+                    <li><strong>PTZ:</strong> متحركة ويمكن التحكم فيها</li>
+                    <li><strong>ثابتة:</strong> موقع ثابت</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- نصائح الأمان -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-shield-check"></i> نصائح الأمان
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <small>
+                        <strong>⚠️ أمان الشبكة:</strong><br>
+                        تأكد من أن الكاميرات في شبكة آمنة ومحمية بكلمات مرور قوية.
+                    </small>
+                </div>
+
+                <div class="alert alert-info">
+                    <small>
+                        <strong>💡 تحديثات البرمجيات:</strong><br>
+                        احرص على تحديث البرمجيات الثابتة للكاميرات بانتظام.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    // تحديث ملخص الإعدادات
+    function updateSettingsSummary() {
+        const name = document.getElementById('camera_name').value || '-';
+        const location = document.getElementById('location').options[document.getElementById('location').selectedIndex].text || '-';
+
+        const features = [];
+        if (document.getElementById('has_audio').checked) features.push('صوت');
+        if (document.getElementById('has_night_vision').checked) features.push('رؤية ليلية');
+        if (document.getElementById('has_motion_detection').checked) features.push('كشف حركة');
+        if (document.getElementById('has_face_recognition').checked) features.push('تعرف وجوه');
+
+        document.getElementById('summaryName').textContent = name;
+        document.getElementById('summaryLocation').textContent = location;
+        document.getElementById('summaryFeatures').textContent = features.length > 0 ? features.join('، ') : 'لا توجد ميزات إضافية';
+    }
+
+    // إضافة event listeners
+    document.getElementById('camera_name').addEventListener('input', updateSettingsSummary);
+    document.getElementById('location').addEventListener('change', updateSettingsSummary);
+    document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+        checkbox.addEventListener('change', updateSettingsSummary);
+    });
+
+    // تحديث عند التحميل
+    document.addEventListener('DOMContentLoaded', updateSettingsSummary);
+
+    // التحقق من صحة البيانات
+    document.querySelector('form').addEventListener('submit', function (e) {
+        const cameraId = document.getElementById('camera_id').value;
+        const cameraName = document.getElementById('camera_name').value;
+        const location = document.getElementById('location').value;
+        const ipAddress = document.getElementById('ip_address').value;
+        const rtspUrl = document.getElementById('rtsp_url').value;
+
+        if (!cameraId || !cameraName || !location || !ipAddress || !rtspUrl) {
+            e.preventDefault();
+            alert('يرجى ملء جميع الحقول المطلوبة (التي تحتوي على علامة *)');
+            return;
+        }
+
+        // التحقق من صحة معرف الكاميرا
+        if (!/^[A-Z0-9_]+$/.test(cameraId)) {
+            e.preventDefault();
+            alert('معرف الكاميرا يجب أن يحتوي على حروف كبيرة وأرقام وشرطة سفلية فقط');
+            return;
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}

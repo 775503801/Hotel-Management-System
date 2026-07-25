@@ -1,0 +1,424 @@
+{% extends "base.html" %}
+
+{% block page_title %}تفاصيل الغرفة - {{ room.room_number }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-house-door"></i> {{ room.room_number }}</h1>
+        <p class="text-muted">{{ room.get_room_type_display() }} - الطابق {{ room.floor }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('rooms.edit_room', room_id=room.id) }}" class="btn btn-warning">
+            <i class="bi bi-pencil"></i> تعديل
+        </a>
+        <a href="{{ url_for('rooms.list_rooms') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- معلومات الغرفة الأساسية -->
+    <div class="col-md-8">
+        <!-- حالة الغرفة -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle"></i> حالة الغرفة</span>
+                <span class="badge
+                    {% if room.status == 'available' %}bg-success
+                    {% elif room.status == 'occupied' %}bg-danger
+                    {% elif room.status == 'maintenance' %}bg-warning
+                    {% elif room.status == 'cleaning' %}bg-info
+                    {% else %}bg-secondary{% endif %}">
+                    {% if room.status == 'available' %}متاحة
+                    {% elif room.status == 'occupied' %}مشغولة
+                    {% elif room.status == 'maintenance' %}صيانة
+                    {% elif room.status == 'cleaning' %}تنظيف
+                    {% else %}معطلة{% endif %}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>المواصفات الأساسية</h6>
+                        <p><strong>رقم الغرفة:</strong> {{ room.room_number }}</p>
+                        <p><strong>النوع:</strong> {{ room.get_room_type_display() }}</p>
+                        <p><strong>الطابق:</strong> {{ room.floor }}</p>
+                        <p><strong>السعة:</strong> {{ room.max_guests or 2 }} أشخاص</p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6>المعلومات المالية</h6>
+                        <p><strong>السعر الأساسي:</strong> {{ "%.2f"|format(room.price_per_night) }} ريال</p>
+                        {% if room.weekend_price %}
+                        <p><strong>سعر نهاية الأسبوع:</strong> {{ "%.2f"|format(room.weekend_price) }} ريال</p>
+                        {% endif %}
+                        {% if room.area_sqm %}
+                        <p><strong>المساحة:</strong> {{ room.area_sqm }} م²</p>
+                        {% endif %}
+                        <p><strong>تاريخ آخر تحديث:</strong> {{ room.updated_at.strftime('%Y-%m-%d') }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- المرافق والخدمات -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-star"></i> المرافق والخدمات
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>المرافق الأساسية</h6>
+                        <div class="mb-2">
+                            {% if room.has_tv %}
+                            <span class="badge bg-success me-1"><i class="bi bi-tv"></i> تلفزيون</span>
+                            {% else %}
+                            <span class="badge bg-secondary me-1"><i class="bi bi-tv"></i> بدون تلفزيون</span>
+                            {% endif %}
+
+                            {% if room.has_wifi %}
+                            <span class="badge bg-primary me-1"><i class="bi bi-wifi"></i> واي فاي</span>
+                            {% endif %}
+
+                            {% if room.has_ac %}
+                            <span class="badge bg-info me-1"><i class="bi bi-snow"></i> تكييف</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-2">
+                            {% if room.has_safe %}
+                            <span class="badge bg-warning me-1"><i class="bi bi-shield-lock"></i> خزنة أمان</span>
+                            {% endif %}
+
+                            {% if room.has_balcony %}
+                            <span class="badge bg-success me-1"><i class="bi bi-house"></i> شرفة</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6>المرافق الإضافية</h6>
+                        <div class="mb-2">
+                            {% if room.has_kitchen %}
+                            <span class="badge bg-info me-1"><i class="bi bi-cup-hot"></i> مطبخ</span>
+                            {% endif %}
+
+                            {% if room.has_minibar %}
+                            <span class="badge bg-primary me-1"><i class="bi bi-cup-straw"></i> ميني بار</span>
+                            {% endif %}
+
+                            {% if room.has_jacuzzi %}
+                            <span class="badge bg-success me-1"><i class="bi bi-droplet"></i> جاكوزي</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-2">
+                            {% if room.has_sea_view %}
+                            <span class="badge bg-primary me-1"><i class="bi bi-water"></i> إطلالة بحرية</span>
+                            {% endif %}
+
+                            {% if room.is_accessible %}
+                            <span class="badge bg-warning me-1"><i class="bi bi-person-wheelchair"></i> مناسب لذوي الاحتياجات</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                {% if room.description %}
+                <hr>
+                <h6>الوصف</h6>
+                <p>{{ room.description }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- حجوزات الغرفة -->
+        <div class="card mb-4" id="bookings">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-calendar-check"></i> حجوزات الغرفة</span>
+                <a href="{{ url_for('bookings.add_booking', room_id=room.id) }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-circle"></i> حجز جديد
+                </a>
+            </div>
+            <div class="card-body">
+                {% if room.bookings %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>رقم الحجز</th>
+                                <th>العميل</th>
+                                <th>تاريخ الوصول</th>
+                                <th>تاريخ المغادرة</th>
+                                <th>الحالة</th>
+                                <th>المبلغ</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking in room.bookings %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('bookings.view_booking', booking_id=booking.id) }}">
+                                        {{ booking.booking_number }}
+                                    </a>
+                                </td>
+                                <td>{{ booking.customer.full_name }}</td>
+                                <td>{{ booking.check_in_date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ booking.check_out_date.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    {% if booking.status == 'confirmed' %}
+                                    <span class="badge bg-success">مؤكد</span>
+                                    {% elif booking.status == 'checked_in' %}
+                                    <span class="badge bg-primary">مسجل دخول</span>
+                                    {% elif booking.status == 'checked_out' %}
+                                    <span class="badge bg-secondary">مغادر</span>
+                                    {% elif booking.status == 'cancelled' %}
+                                    <span class="badge bg-danger">ملغي</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">معلق</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ "%.2f"|format(booking.total_price) }} ريال</td>
+                                <td>
+                                    <a href="{{ url_for('bookings.view_booking', booking_id=booking.id) }}"
+                                       class="btn btn-sm btn-info">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-calendar-x" style="font-size: 3rem; color: #ccc;"></i>
+                    <h5 class="mt-3 text-muted">لا توجد حجوزات</h5>
+                    <p class="text-muted">لم يتم حجز هذه الغرفة بعد</p>
+                    <a href="{{ url_for('bookings.add_booking', room_id=room.id) }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> إنشاء حجز جديد
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- صيانة الغرفة -->
+        {% if room.maintenance_records %}
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-tools"></i> سجل الصيانة
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>التاريخ</th>
+                                <th>النوع</th>
+                                <th>الوصف</th>
+                                <th>الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for maintenance in room.maintenance_records %}
+                            <tr>
+                                <td>{{ maintenance.date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ maintenance.type }}</td>
+                                <td>{{ maintenance.description }}</td>
+                                <td>
+                                    {% if maintenance.status == 'completed' %}
+                                    <span class="badge bg-success">مكتمل</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">قيد التنفيذ</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- معلومات إضافية -->
+    <div class="col-md-4">
+        <!-- إحصائيات الغرفة -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> إحصائيات الغرفة
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-primary">{{ room.bookings.count() }}</div>
+                        <small class="text-muted">حجوزات</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-success">{{ "%.0f"|format(room.price_per_night) }}</div>
+                        <small class="text-muted">ريال/ليلة</small>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">متوسط الإقامة:</small>
+                    {% if room.bookings.count() > 0 %}
+                    {% set completed_bookings = room.bookings.filter_by(status='checked_out').all() %}
+                    {% if completed_bookings %}
+                    {% set total_nights = 0 %}
+                    {% for booking in completed_bookings %}
+                        {% set nights = (booking.check_out_date - booking.check_in_date).days %}
+                        {% set total_nights = total_nights + nights %}
+                    {% endfor %}
+                    <p class="mb-1">{{ "%.1f"|format(total_nights / completed_bookings|length) }} ليالي</p>
+                    {% else %}
+                    <p class="mb-1">لا توجد إقامات مكتملة</p>
+                    {% endif %}
+                    {% else %}
+                    <p class="mb-1">لا توجد حجوزات</p>
+                    {% endif %}
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">معدل الإشغال:</small>
+                    {% set occupied_days = 0 %}
+                    {% set total_days = 30 %} {# افتراضياً شهر واحد #}
+                    <p class="mb-1">{{ "%.1f"|format((occupied_days / total_days) * 100) }}%</p>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">الحالة الحالية:</small>
+                    <p class="mb-1">
+                        {% if room.status == 'available' %}
+                        <span class="badge bg-success">متاحة للحجز</span>
+                        {% elif room.status == 'occupied' %}
+                        <span class="badge bg-danger">مشغولة حالياً</span>
+                        {% elif room.status == 'maintenance' %}
+                        <span class="badge bg-warning">في الصيانة</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ room.status }}</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- الإجراءات السريعة -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> الإجراءات السريعة
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('bookings.add_booking', room_id=room.id) }}"
+                       class="btn btn-success">
+                        <i class="bi bi-plus-circle"></i> حجز جديد
+                    </a>
+                    <a href="{{ url_for('rooms.edit_room', room_id=room.id) }}"
+                       class="btn btn-warning">
+                        <i class="bi bi-pencil"></i> تعديل الغرفة
+                    </a>
+
+                    <div class="btn-group w-100">
+                        <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle"
+                                data-bs-toggle="dropdown">
+                            تغيير الحالة
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="changeStatus('available')">متاحة</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="changeStatus('maintenance')">صيانة</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="changeStatus('cleaning')">تنظيف</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="changeStatus('out_of_order')">معطلة</a></li>
+                        </ul>
+                    </div>
+                    
+                    {% if current_user.has_permission('manage_rooms') and room.bookings.count() == 0 %}
+                    <form action="{{ url_for('rooms.delete_room', room_id=room.id) }}" method="POST" class="mt-2" onsubmit="return confirm('هل أنت متأكد من حذف هذه الغرفة؟ لا يمكن التراجع عن هذه العملية.');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-danger w-100">
+                            <i class="bi bi-trash"></i> حذف الغرفة نهائياً
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- معلومات النظام -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> معلومات النظام
+            </div>
+            <div class="card-body">
+                <p><strong>معرف الغرفة:</strong><br><code>{{ room.id }}</code></p>
+                <p><strong>تاريخ الإنشاء:</strong><br>{{ room.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                <p><strong>آخر تحديث:</strong><br>{{ room.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
+
+                {% if room.created_by %}
+                <p><strong>أنشئ بواسطة:</strong><br>{{ room.created_by.username }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Change Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">تغيير حالة الغرفة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="statusForm" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="new_status" class="form-label">الحالة الجديدة</label>
+                        <select class="form-select" id="new_status" name="status" required>
+                            <option value="available">متاحة</option>
+                            <option value="occupied">مشغولة</option>
+                            <option value="maintenance">صيانة</option>
+                            <option value="cleaning">تنظيف</option>
+                            <option value="out_of_order">معطلة</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="status_note" class="form-label">ملاحظة (اختياري)</label>
+                        <textarea class="form-control" id="status_note" name="note" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">تحديث</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function changeStatus(newStatus) {
+    document.getElementById('new_status').value = newStatus;
+    document.getElementById('statusForm').action = `/rooms/change-status/{{ room.id }}`;
+
+    const modal = new bootstrap.Modal(document.getElementById('statusModal'));
+    modal.show();
+}
+
+// إضافة تأكيد للإجراءات
+document.addEventListener('DOMContentLoaded', function() {
+    // يمكن إضافة وظائف تفاعلية إضافية هنا
+    console.log('Room details loaded');
+});
+</script>
+{% endblock %}
+{% endblock %}
+

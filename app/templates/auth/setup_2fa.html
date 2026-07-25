@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block page_title %}تفعيل الحماية الإضافية (2FA){% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-lg border-0" style="border-radius: 20px; overflow: hidden;">
+            <div class="card-header bg-dark text-white text-center py-4" style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%) !important;">
+                <h3 class="mb-0"><i class="bi bi-shield-lock-fill text-warning me-2"></i> المصادقة الثنائية</h3>
+                <p class="mb-0 text-muted small mt-2">تأمين حسابك باستخدام رمز تحقق لمرة واحدة (TOTP)</p>
+            </div>
+            <div class="card-body p-4 p-md-5">
+                <div class="row align-items-center">
+                    <div class="col-md-5 text-center mb-4 mb-md-0">
+                        <div class="qr-container p-3 mb-3" style="background: white; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); display: inline-block;">
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{ provisioning_uri }}" 
+                                 alt="QR Code" class="img-fluid" style="width: 200px;">
+                        </div>
+                        <div class="mt-2">
+                            <p class="text-muted small mb-1">المفتاح اليدوي:</p>
+                            <span class="badge bg-light text-dark p-2 border fw-normal" style="font-family: monospace; letter-spacing: 1px;">{{ secret }}</span>
+                        </div>
+                    </div>
+                    <div class="col-md-7">
+                        <div class="ps-md-4 border-start-md">
+                            <h5 class="fw-bold mb-3"><i class="bi bi-phone me-2 text-primary"></i> خطوات التفعيل:</h5>
+                            <ol class="text-muted small mb-4">
+                                <li>افتح تطبيق Google Authenticator أو Authy على هاتفك.</li>
+                                <li>اختر "إضافة حساب" ثم "مسح رمز الـ QR".</li>
+                                <li>امسح الرمز الظاهر بجانبك.</li>
+                                <li>أدخل الرمز المكون من 6 أرقام هنا للتفعيل.</li>
+                            </ol>
+
+                            <form method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="verify">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">رمز التحقق</label>
+                                    <input type="text" class="form-control form-control-lg text-center" 
+                                           name="token" pattern="[0-9]{6}" maxlength="6" 
+                                           placeholder="—— —— ——" style="letter-spacing: 8px; font-size: 1.5rem;" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-lg w-100 py-3" style="border-radius: 12px; font-weight: 700;">
+                                    تأكيد وتفعيل الحماية <i class="bi bi-check-circle-fill ms-2"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

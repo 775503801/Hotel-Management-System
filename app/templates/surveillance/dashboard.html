@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    /* SOC Dashboard Theme */
+    .soc-container {
+        background-color: #0f111a;
+        color: #e0e0e0;
+        margin: -30px;
+        /* Offset parent padding */
+        padding: 20px;
+        min-height: calc(100vh - 60px);
+    }
+
+    .soc-header {
+        border-bottom: 1px solid #1f2235;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+    }
+
+    .monitor-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+
+    .camera-feed {
+        position: relative;
+        aspect-ratio: 16/9;
+        background: #000;
+        border: 2px solid #1f2235;
+        border-radius: 4px;
+        overflow: hidden;
+        transition: border-color 0.3s;
+    }
+
+    .camera-feed:hover {
+        border-color: var(--accent-color);
+    }
+
+    .camera-feed img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.8;
+    }
+
+    .feed-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 10px;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.4) 0%, transparent 20%, transparent 80%, rgba(0, 0, 0, 0.4) 100%);
+    }
+
+    .feed-label {
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 0.8rem;
+        background: rgba(0, 0, 0, 0.6);
+        padding: 2px 8px;
+        border-radius: 3px;
+        color: #00ff00;
+        display: inline-block;
+    }
+
+    .rec-indicator {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: #ff0000;
+        font-weight: bold;
+        font-size: 0.75rem;
+        animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+
+        0%,
+        100% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.3;
+        }
+    }
+
+    .scanning-line {
+        position: absolute;
+        top: -5%;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: rgba(197, 160, 89, 0.2);
+        box-shadow: 0 0 10px var(--accent-color);
+        animation: scan 4s linear infinite;
+        z-index: 2;
+    }
+
+    @keyframes scan {
+        0% {
+            top: -5%;
+        }
+
+        100% {
+            top: 105%;
+        }
+    }
+
+    .feeds-sidebar {
+        background: #161925;
+        border-right: 1px solid #1f2235;
+        height: 100%;
+        overflow-y: auto;
+    }
+
+    .alert-item {
+        background: #1f2235;
+        border-right: 4px solid transparent;
+        margin-bottom: 10px;
+        padding: 12px;
+        border-radius: 5px;
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+    .alert-item:hover {
+        transform: translateX(-5px);
+        background: #252a40;
+    }
+
+    .alert-item.severity-high {
+        border-right-color: #dc3545;
+    }
+
+    .alert-item.severity-medium {
+        border-right-color: #ffc107;
+    }
+
+    .alert-item.severity-low {
+        border-right-color: #0dcaf0;
+    }
+
+    .soc-card {
+        background: #161925;
+        border: 1px solid #1f2235;
+        border-radius: 10px;
+    }
+
+    .soc-card .card-header {
+        background: #1a1d2e;
+        border-bottom: 1px solid #1f2235;
+        color: var(--accent-color);
+        font-weight: bold;
+    }
+
+    /* Custom Scrollbar for Dark Theme */
+    ::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #0f111a;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #1f2235;
+        border-radius: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="soc-container">
+    <div class="soc-header d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="h3 mb-0 text-white"><i class="bi bi-shield-lock"></i> مركز عمليات المراقبة (SOC)</h1>
+            <p class="small text-muted mb-0">المراقبة الذكية والتحليل في الوقت الحقيقي</p>
+        </div>
+        <div class="d-flex gap-3 text-center">
+            <div class="px-3 border-start border-secondary">
+                <div class="h4 mb-0 text-success">{{ stats.active }}</div>
+                <small class="text-muted">كاميرات نشطة</small>
+            </div>
+            <div class="px-3 border-start border-secondary">
+                <div class="h4 mb-0 text-danger">{{ stats.offline }}</div>
+                <small class="text-muted">غير متصلة</small>
+            </div>
+            <div class="px-3 border-start border-secondary">
+                <div id="live-timer" class="h4 mb-0 text-white">00:00:00</div>
+                <small class="text-muted">بث مباشر</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Monitors -->
+        <div class="col-lg-8">
+            <div class="monitor-grid">
+                {% for camera in cameras[:4] %}
+                <div class="camera-feed" id="feed-{{ camera.id }}">
+                    {% if camera.status == 'active' %}
+                    <div class="scanning-line"></div>
+                    <div class="d-flex flex-column align-items-center justify-content-center h-100 bg-black">
+                        <i class="bi bi-broadcast text-success mb-2" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                        <div class="text-success small fw-bold" style="letter-spacing: 2px;">LIVE SIGNAL</div>
+                        <div class="text-muted small mt-1">{{ camera.ip_address or '0.0.0.0' }}</div>
+                    </div>
+                    <div class="feed-overlay">
+                        <div class="d-flex justify-content-between">
+                            <span class="feed-label">CAM:{{ camera.camera_id }} - {{ camera.camera_name }}</span>
+                            <div class="rec-indicator">
+                                <i class="bi bi-record-circle"></i> REC
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-end">
+                            <div class="text-white small" style="text-shadow: 1px 1px 2px #000;">
+                                {{ camera.location }} <br>
+                                <span class="live-clock" data-offset="0">00:00:00</span>
+                            </div>
+                            <div class="btn-group">
+                                <a href="{{ url_for('surveillance.live_feed', camera_id=camera.id) }}"
+                                    class="btn btn-sm btn-outline-light py-0 px-2" style="font-size: 0.6rem;">
+                                    <i class="bi bi-fullscreen"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="d-flex flex-column align-items-center justify-content-center h-100 bg-dark">
+                        <i class="bi bi-camera-video-off fs-1 text-secondary"></i>
+                        <p class="text-secondary mt-2 small">{{ camera.get_status_display() }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Map & Controls -->
+            <div class="row g-3 mt-3">
+                <div class="col-md-6">
+                    <div class="soc-card h-100">
+                        <div class="card-header"><i class="bi bi-info-circle"></i> معلومات الحماية</div>
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1 text-white">درجة الجاهزية الأمنية</h6>
+                                    <div class="progress" style="height: 6px; background: #1f2235;">
+                                        <div class="progress-bar bg-success" style="width: 85%;"></div>
+                                    </div>
+                                </div>
+                                <div class="ms-3 h4 text-success mb-0">85%</div>
+                            </div>
+                            <div class="list-group list-group-flush small">
+                                <div class="list-group-item bg-transparent text-muted border-secondary py-1">
+                                    <i class="bi bi-check2 text-success"></i> كشف الحركة نشط في جميع القطاعات
+                                </div>
+                                <div class="list-group-item bg-transparent text-muted border-secondary py-1">
+                                    <i class="bi bi-check2 text-success"></i> النسخ الاحتياطي يعمل (Cloud Sync)
+                                </div>
+                                <div class="list-group-item bg-transparent text-muted border-secondary py-1">
+                                    <i class="bi bi-exclamation-triangle text-warning"></i> كاميرا غرفة السيرفرات في
+                                    الصيانة
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="soc-card h-100">
+                        <div class="card-header"><i class="bi bi-compass"></i> التنقل السريع</div>
+                        <div class="card-body">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <a href="{{ url_for('surveillance.camera_map') }}"
+                                        class="btn btn-outline-primary btn-sm w-100 py-2">
+                                        <i class="bi bi-map"></i> خريطة المنشأة
+                                    </a>
+                                </div>
+                                <div class="col-6">
+                                    <a href="{{ url_for('surveillance.list_cameras') }}"
+                                        class="btn btn-outline-info btn-sm w-100 py-2">
+                                        <i class="bi bi-list-stars"></i> قائمة الكاميرات
+                                    </a>
+                                </div>
+                                <div class="col-6">
+                                    <a href="{{ url_for('surveillance.add_camera') }}"
+                                        class="btn btn-outline-success btn-sm w-100 py-2">
+                                        <i class="bi bi-plus-lg"></i> إضافة كاميرا
+                                    </a>
+                                </div>
+                                <div class="col-6">
+                                    <button class="btn btn-outline-danger btn-sm w-100 py-2" onclick="simulateAlert()">
+                                        <i class="bi bi-broadcast"></i> اختبار التنبيه
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Alerts -->
+        <div class="col-lg-4">
+            <div class="soc-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-activity"></i> سجل الأحداث المباشر</span>
+                    <span class="badge bg-danger rounded-pill">Real-time</span>
+                </div>
+                <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                    <div id="alerts-container">
+                        {% for event in events %}
+                        <div class="alert-item severity-{{ event.severity }}">
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <span class="badge bg-{{ event.get_severity_color() }} py-1 px-2 border-0">
+                                    {{ event.get_event_type_display() }}
+                                </span>
+                                <small class="text-muted">{{ event.created_at.strftime('%H:%M:%S') }}</small>
+                            </div>
+                            <div class="text-white small mb-1">{{ event.camera.camera_name }}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">{{ event.description }}</div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-shield-check fs-1 mb-2 d-block"></i>
+                            لا توجد تنبيهات نشطة
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="card-footer text-center">
+                    <button class="btn btn-link btn-sm text-accent text-decoration-none">
+                        عرض السجل الكامل للأحداث <i class="bi bi-chevron-left"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Live Clock Logic
+        function updateClocks() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-US', { hour12: false });
+
+            document.getElementById('live-timer').textContent = timeStr;
+
+            document.querySelectorAll('.live-clock').forEach(clock => {
+                clock.textContent = timeStr;
+            });
+        }
+
+        setInterval(updateClocks, 1000);
+        updateClocks();
+
+        // Simulation: Simulate Alert
+        window.simulateAlert = function () {
+            const container = document.getElementById('alerts-container');
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-US', { hour12: false });
+
+            const types = ['رصد وجه', 'حركة مشبوهة', 'تسكع'];
+            const severities = ['high', 'medium', 'low'];
+            const cameras = ['المدخل الرئيسي', 'نقطة الاستقبال', 'المواقف الشمالية'];
+
+            const type = types[Math.floor(Math.random() * types.length)];
+            const severity = severities[Math.floor(Math.random() * severities.length)];
+            const camera = cameras[Math.floor(Math.random() * cameras.length)];
+
+            const alertHtml = `
+            <div class="alert-item severity-${severity}" style="animation: slideInRight 0.3s ease-out;">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <span class="badge bg-${severity === 'high' ? 'danger' : severity === 'medium' ? 'warning' : 'primary'} py-1 px-2 border-0">
+                        ${type}
+                    </span>
+                    <small class="text-muted">${timeStr}</small>
+                </div>
+                <div class="text-white small mb-1">${camera}</div>
+                <div class="text-muted" style="font-size: 0.75rem;">تم رصد نشاط جديد عبر الذكاء الاصطناعي</div>
+            </div>
+        `;
+
+            container.insertAdjacentHTML('afterbegin', alertHtml);
+
+            // Internal Notification
+            if (severity === 'high') {
+                if (window.InternalNotifications) {
+                    InternalNotifications.error(`تنبيه أمني عالي الخطورة في ${camera}`, 'تحذير SOC');
+                }
+            }
+        };
+    });
+</script>
+
+<style>
+    @keyframes slideInRight {
+        from {
+            transform: translateX(50px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+</style>
+{% endblock %}

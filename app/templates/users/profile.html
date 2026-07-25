@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block page_title %}الملف الشخصي{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-person-circle"></i> الملف الشخصي</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                معلومات الحساب
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>اسم المستخدم:</strong> {{ user.username }}</p>
+                        <p><strong>الاسم الكامل:</strong> {{ user.full_name }}</p>
+                        <p><strong>البريد الإلكتروني:</strong> {{ user.email }}</p>
+                        <p><strong>الدور:</strong> <span class="badge bg-primary">{{ user.get_role_display() }}</span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>الحالة:</strong>
+                            {% if user.is_active %}
+                            <span class="badge bg-success">نشط</span>
+                            {% else %}
+                            <span class="badge bg-danger">غير نشط</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>تاريخ الإنشاء:</strong><br>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                        {% if user.last_login %}
+                        <p><strong>آخر تسجيل دخول:</strong><br>{{ user.last_login.strftime('%Y-%m-%d %H:%M') }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <a href="{{ url_for('auth.change_password') }}" class="btn btn-primary">
+                        <i class="bi bi-key"></i> تغيير كلمة المرور
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                إحصائيات النشاط
+            </div>
+            <div class="card-body">
+                <p><strong>محاولات تسجيل دخول فاشلة:</strong> {{ user.failed_login_attempts }}</p>
+                {% if user.locked_until %}
+                <p><strong>مؤقتاً مقفل حتى:</strong><br>{{ user.locked_until.strftime('%Y-%m-%d %H:%M') }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

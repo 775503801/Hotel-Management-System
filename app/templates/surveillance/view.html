@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+
+{% block page_title %}تفاصيل الكاميرا - {{ camera.camera_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-camera"></i> {{ camera.camera_name }}</h1>
+        <p class="text-muted">معرف الكاميرا: <code>{{ camera.camera_id }}</code></p>
+    </div>
+    <div>
+        <a href="{{ url_for('surveillance.list_cameras') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للقائمة
+        </a>
+        <a href="{{ url_for('surveillance.edit_camera', camera_id=camera.id) }}" class="btn btn-warning">
+            <i class="bi bi-pencil"></i> تعديل
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- معلومات الكاميرا الأساسية -->
+    <div class="col-md-8">
+        <!-- حالة الكاميرا -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle"></i> حالة الكاميرا</span>
+                <span class="badge
+                    {% if camera.status == 'active' %}bg-success
+                    {% elif camera.status == 'offline' %}bg-danger
+                    {% elif camera.status == 'maintenance' %}bg-warning
+                    {% else %}bg-secondary{% endif %}">
+                    {% if camera.status == 'active' %}نشط
+                    {% elif camera.status == 'offline' %}غير متصل
+                    {% elif camera.status == 'maintenance' %}صيانة
+                    {% else %}معطل{% endif %}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>معلومات الاتصال</h6>
+                        {% if camera.ip_address %}
+                        <p><strong>عنوان IP:</strong> {{ camera.ip_address }}</p>
+                        {% endif %}
+                        {% if camera.rtsp_url %}
+                        <p><strong>رابط البث:</strong> <code>{{ camera.rtsp_url[:50] }}{% if camera.rtsp_url|length > 50 %}...{% endif %}</code></p>
+                        {% endif %}
+                        {% if camera.last_online %}
+                        <p><strong>آخر اتصال:</strong> {{ camera.last_online.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6>حالة الصحة</h6>
+                        <p>
+                            <strong>الحالة:</strong>
+                            {% if camera.health_status == 'healthy' %}
+                            <span class="badge bg-success">صحية</span>
+                            {% elif camera.health_status == 'warning' %}
+                            <span class="badge bg-warning">تحذير</span>
+                            {% else %}
+                            <span class="badge bg-danger">حرجة</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>التسجيل:</strong>
+                            {% if camera.is_recording %}
+                            <span class="badge bg-danger">نشط</span>
+                            {% else %}
+                            <span class="badge bg-secondary">متوقف</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- المواصفات -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> المواصفات والميزات
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>المواصفات الأساسية</h6>
+                        <p><strong>النوع:</strong> {{ camera.get_camera_type_display() }}</p>
+                        <p><strong>الجودة:</strong> {{ camera.resolution or 'غير محدد' }}</p>
+                        <p><strong>الطابق:</strong> {{ camera.floor or 'غير محدد' }}</p>
+                        <p><strong>الموقع:</strong> {{ camera.location }}</p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6>الميزات المتقدمة</h6>
+                        <div class="mb-2">
+                            {% if camera.has_audio %}
+                            <span class="badge bg-success me-1"><i class="bi bi-volume-up"></i> صوت</span>
+                            {% else %}
+                            <span class="badge bg-secondary me-1"><i class="bi bi-volume-mute"></i> بدون صوت</span>
+                            {% endif %}
+
+                            {% if camera.has_night_vision %}
+                            <span class="badge bg-dark me-1"><i class="bi bi-moon"></i> رؤية ليلية</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-2">
+                            {% if camera.has_motion_detection %}
+                            <span class="badge bg-info me-1"><i class="bi bi-person-walking"></i> كشف حركة</span>
+                            {% endif %}
+
+                            {% if camera.has_face_recognition %}
+                            <span class="badge bg-primary me-1"><i class="bi bi-person-bounding-box"></i> تعرف وجوه</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-2">
+                            {% if camera.alert_enabled %}
+                            <span class="badge bg-warning"><i class="bi bi-bell"></i> تنبيهات مفعلة</span>
+                            {% else %}
+                            <span class="badge bg-secondary"><i class="bi bi-bell-slash"></i> تنبيهات معطلة</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                {% if camera.description %}
+                <hr>
+                <h6>الوصف</h6>
+                <p>{{ camera.description }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- إحصائيات الأداء -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> إحصائيات الأداء
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3 mb-3">
+                        <div class="h4 text-primary">98%</div>
+                        <small class="text-muted">معدل الاتصال</small>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="h4 text-success">24/7</div>
+                        <small class="text-muted">ساعات العمل</small>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="h4 text-info">HD</div>
+                        <small class="text-muted">جودة الفيديو</small>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="h4 text-warning">30</div>
+                        <small class="text-muted">أيام الاحتفاظ</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- الإجراءات والمعلومات -->
+    <div class="col-md-4">
+        <!-- البث المباشر -->
+        {% if camera.status == 'active' %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-play-circle"></i> البث المباشر
+            </div>
+            <div class="card-body text-center">
+                <a href="{{ url_for('surveillance.live_feed', camera_id=camera.id) }}"
+                   class="btn btn-success btn-lg w-100">
+                    <i class="bi bi-camera-video"></i><br>
+                    عرض البث المباشر
+                </a>
+                <small class="text-muted mt-2 d-block">
+                    اضغط لعرض البث المباشر لهذه الكاميرا
+                </small>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- الإجراءات السريعة -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> الإجراءات السريعة
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if camera.status == 'active' %}
+                    <button type="button" class="btn btn-warning"
+                            onclick="updateStatus('maintenance')">
+                        <i class="bi bi-tools"></i> إرسال للصيانة
+                    </button>
+                    <button type="button" class="btn btn-secondary"
+                            onclick="updateStatus('inactive')">
+                        <i class="bi bi-stop-circle"></i> إلغاء التفعيل
+                    </button>
+                    {% elif camera.status == 'inactive' %}
+                    <button type="button" class="btn btn-success"
+                            onclick="updateStatus('active')">
+                        <i class="bi bi-play-circle"></i> تفعيل الكاميرا
+                    </button>
+                    {% elif camera.status == 'maintenance' %}
+                    <button type="button" class="btn btn-success"
+                            onclick="updateStatus('active')">
+                        <i class="bi bi-check-circle"></i> انتهاء الصيانة
+                    </button>
+                    {% endif %}
+
+                    <button type="button" class="btn btn-info"
+                            onclick="checkHealth()">
+                        <i class="bi bi-activity"></i> فحص الحالة
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- معلومات النظام -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> معلومات النظام
+            </div>
+            <div class="card-body">
+                <p><strong>تاريخ الإنشاء:</strong><br>{{ camera.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                {% if camera.installed_date %}
+                <p><strong>تاريخ التثبيت:</strong><br>{{ camera.installed_date.strftime('%Y-%m-%d') }}</p>
+                {% endif %}
+                {% if camera.last_maintenance %}
+                <p><strong>آخر صيانة:</strong><br>{{ camera.last_maintenance.strftime('%Y-%m-%d') }}</p>
+                {% endif %}
+                <p><strong>معرف الكاميرا:</strong><br><code>{{ camera.camera_id }}</code></p>
+            </div>
+        </div>
+
+        <!-- ملاحظات الصيانة -->
+        {% if camera.maintenance_notes %}
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-sticky"></i> ملاحظات الصيانة
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">{{ camera.maintenance_notes }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal لتحديث الحالة -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">تحديث حالة الكاميرا</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="statusForm" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="status" class="form-label">الحالة الجديدة</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="active">نشط</option>
+                            <option value="inactive">معطل</option>
+                            <option value="maintenance">صيانة</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="notesField" style="display: none;">
+                        <label for="notes" class="form-label">ملاحظات</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">تحديث</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function updateStatus(newStatus) {
+    document.getElementById('status').value = newStatus;
+    document.getElementById('statusForm').action = `/surveillance/edit/{{ camera.id }}`;
+
+    const notesField = document.getElementById('notesField');
+    if (newStatus === 'maintenance') {
+        notesField.style.display = 'block';
+        document.getElementById('notes').required = true;
+    } else {
+        notesField.style.display = 'none';
+        document.getElementById('notes').required = false;
+    }
+
+    const modal = new bootstrap.Modal(document.getElementById('statusModal'));
+    modal.show();
+}
+
+function checkHealth() {
+    // محاكاة فحص الحالة
+    fetch(`/surveillance/api/camera-status/{{ camera.id }}`)
+        .then(response => response.json())
+        .then(data => {
+            alert(`حالة الكاميرا: ${data.health_status === 'healthy' ? 'صحية' : 'تحتاج فحص'}`);
+        })
+        .catch(error => {
+            alert('فشل في فحص حالة الكاميرا');
+        });
+}
+</script>
+{% endblock %}
+{% endblock %}
+

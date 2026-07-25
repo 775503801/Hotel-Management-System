@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block page_title %}التحقق من البريد الإلكتروني{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm mt-5">
+            <div class="card-header bg-primary text-white text-center">
+                <h4><i class="bi bi-shield-lock"></i> التحقق من الهوية</h4>
+            </div>
+            <div class="card-body text-center">
+                <div class="mb-4">
+                    <i class="bi bi-envelope-check" style="font-size: 4rem; color: #0d6efd;"></i>
+                </div>
+                <h5>تم إرسال رمز تحقق إلى البريد الإلكتروني:</h5>
+                <p class="text-muted fw-bold">{{ email }}</p>
+
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-4">
+                        <label for="otp_code" class="form-label">أدخل رمز التحقق (OTP)</label>
+                        <input type="text" class="form-control form-control-lg text-center letter-spacing-2"
+                            id="otp_code" name="otp_code" maxlength="6" placeholder="XXXXXX" required
+                            style="letter-spacing: 10px; font-size: 1.5rem;">
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-lg"></i> تحقق
+                        </button>
+                        <a href="{{ url_for('customers.add_customer') }}" class="btn btn-outline-secondary">
+                            إلغاء والعودة
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

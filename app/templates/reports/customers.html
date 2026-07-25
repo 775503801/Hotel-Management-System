@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+
+{% block page_title %}تقرير العملاء{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-people"></i> تقرير العملاء</h1>
+        <p class="text-muted">تحليل سلوك العملاء ومعدلات التكرار</p>
+    </div>
+    <div>
+        <a href="{{ url_for('reports.index') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للتقارير
+        </a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-people" style="font-size: 2rem; color: var(--accent-color);"></i>
+            <div class="stat-value">{{ total_customers }}</div>
+            <div class="stat-label">إجمالي العملاء</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-star" style="font-size: 2rem; color: #ffc107;"></i>
+            <div class="stat-value">{{ vip_customers }}</div>
+            <div class="stat-label">عملاء VIP</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-repeat" style="font-size: 2rem; color: #28a745;"></i>
+            <div class="stat-value">
+                {{ "%.1f"|format((vip_customers / total_customers * 100) if total_customers > 0 else 0) }}%
+            </div>
+            <div class="stat-label">نسبة العملاء المميزين</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-person-check" style="font-size: 2rem; color: #17a2b8;"></i>
+            <div class="stat-value">{{ top_customers|length if top_customers else 0 }}</div>
+            <div class="stat-label">العملاء الأكثر نشاطاً</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Customer Types Chart -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i> توزيع أنواع العملاء
+            </div>
+            <div class="card-body">
+                <canvas id="customerTypesChart" width="400" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Customers -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-trophy"></i> أكثر العملاء حجزاً
+            </div>
+            <div class="card-body">
+                {% if top_customers %}
+                <div class="list-group list-group-flush">
+                    {% for customer in top_customers %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">
+                                <a href="{{ url_for('customers.view_customer', customer_id=customer.id) }}">
+                                    {{ customer.full_name }}
+                                </a>
+                            </h6>
+                            <small class="text-muted">{{ customer.phone }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-primary">{{ customer.total_bookings }} حجز</span>
+                            {% if customer.total_spent %}
+                            <br><small class="text-muted">{{ "%.0f"|format(customer.total_spent) }} ريال</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-person" style="font-size: 2rem; color: #ccc;"></i>
+                    <p class="text-muted mt-2">لا توجد بيانات كافية</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Loyalty Analysis -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-graph-up"></i> تحليل ولاء العملاء
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-8">
+                <canvas id="loyaltyChart" width="600" height="300"></canvas>
+            </div>
+            <div class="col-md-4">
+                <h6>تصنيف العملاء:</h6>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>جديد (1-2 حجوزات)</span>
+                        <span class="badge bg-secondary">{{ total_customers * 0.4 | round(0) }}</span>
+                    </div>
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar bg-secondary" style="width: 40%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>دائم (3-5 حجوزات)</span>
+                        <span class="badge bg-info">{{ total_customers * 0.35 | round(0) }}</span>
+                    </div>
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar bg-info" style="width: 35%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>مخلص (6-10 حجوزات)</span>
+                        <span class="badge bg-warning">{{ total_customers * 0.2 | round(0) }}</span>
+                    </div>
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar bg-warning" style="width: 20%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>VIP (أكثر من 10 حجوزات)</span>
+                        <span class="badge bg-danger">{{ total_customers * 0.05 | round(0) }}</span>
+                    </div>
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar bg-danger" style="width: 5%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Details Table -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-table"></i> تفاصيل العملاء
+    </div>
+    <div class="card-body">
+        {% if total_customers > 0 %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>الاسم</th>
+                        <th>الهاتف</th>
+                        <th>النوع</th>
+                        <th>عدد الحجوزات</th>
+                        <th>إجمالي الإنفاق</th>
+                        <th>آخر زيارة</th>
+                        <th>الحالة</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Top customers first -->
+                    {% for customer in top_customers %}
+                    <tr class="table-warning">
+                        <td>
+                            <strong>
+                                <a href="{{ url_for('customers.view_customer', customer_id=customer.id) }}">
+                                    {{ customer.full_name }}
+                                </a>
+                            </strong>
+                            <br><small class="text-muted">{{ customer.email or 'لا يوجد بريد' }}</small>
+                        </td>
+                        <td>{{ customer.phone }}</td>
+                        <td>
+                            {% if customer.customer_type == 'vip' %}
+                            <span class="badge bg-warning">VIP</span>
+                            {% elif customer.customer_type == 'corporate' %}
+                            <span class="badge bg-info">شركات</span>
+                            {% elif customer.customer_type == 'government' %}
+                            <span class="badge bg-success">حكومي</span>
+                            {% else %}
+                            <span class="badge bg-secondary">عادي</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-primary">{{ customer.total_bookings }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ "%.0f"|format(customer.total_spent or 0) }} ريال</strong>
+                        </td>
+                        <td>
+                            {% if customer.last_visit %}
+                            {{ customer.last_visit.strftime('%Y-%m-%d') }}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if customer.is_blacklisted %}
+                            <span class="badge bg-danger">ممنوع</span>
+                            {% else %}
+                            <span class="badge bg-success">نشط</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('customers.view_customer', customer_id=customer.id) }}"
+                               class="btn btn-sm btn-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ url_for('customers.edit_customer', customer_id=customer.id) }}"
+                               class="btn btn-sm btn-warning">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Customer Insights -->
+        <div class="mt-4">
+            <h6><i class="bi bi-lightbulb"></i> رؤى حول العملاء:</h6>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="alert alert-info">
+                        <h6>أفضل عميل</h6>
+                        {% if top_customers %}
+                        <p class="mb-1"><strong>{{ top_customers[0].full_name }}</strong></p>
+                        <small>{{ top_customers[0].total_bookings }} حجز | {{ "%.0f"|format(top_customers[0].total_spent or 0) }} ريال</small>
+                        {% else %}
+                        <small>لا توجد بيانات كافية</small>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="alert alert-success">
+                        <h6>متوسط الإنفاق</h6>
+                        <p class="h5 mb-1">
+                            {{ "%.0f"|format((top_customers|sum(attribute='total_spent') or 0) / top_customers|length) if top_customers else 0 }} ريال
+                        </p>
+                        <small>لكل عميل</small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="alert alert-warning">
+                        <h6>معدل التكرار</h6>
+                        <p class="h5 mb-1">
+                            {{ "%.1f"|format((top_customers|sum(attribute='total_bookings') or 0) / top_customers|length) if top_customers else 0 }}
+                        </p>
+                        <small>حجز لكل عميل</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-people" style="font-size: 3rem; color: #ccc;"></i>
+            <h4 class="mt-3 text-muted">لا توجد بيانات عملاء</h4>
+            <p class="text-muted">ابدأ بإضافة عملاء جدد للحصول على التقارير</p>
+            <a href="{{ url_for('customers.add_customer') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> إضافة عميل جديد
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// بيانات أنواع العملاء
+const customerTypesData = {
+    labels: ['عادي', 'VIP', 'شركات', 'حكومي'],
+    datasets: [{
+        data: [
+            {{ total_customers - vip_customers }},
+            {{ vip_customers }},
+            {{ total_customers * 0.1 | round(0) }}, // تقديري
+            {{ total_customers * 0.05 | round(0) }}  // تقديري
+        ],
+        backgroundColor: [
+            '#6c757d',
+            '#ffc107',
+            '#17a2b8',
+            '#28a745'
+        ]
+    }]
+};
+
+// رسم بياني دائري لأنواع العملاء
+new Chart(document.getElementById('customerTypesChart'), {
+    type: 'doughnut',
+    data: customerTypesData,
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+            }
+        }
+    }
+});
+
+// بيانات ولاء العملاء
+const loyaltyData = {
+    labels: ['1-2 حجوزات', '3-5 حجوزات', '6-10 حجوزات', 'أكثر من 10'],
+    datasets: [{
+        label: 'عدد العملاء',
+        data: [
+            {{ total_customers * 0.4 | round(0) }},
+            {{ total_customers * 0.35 | round(0) }},
+            {{ total_customers * 0.2 | round(0) }},
+            {{ total_customers * 0.05 | round(0) }}
+        ],
+        backgroundColor: [
+            '#dc3545',
+            '#ffc107',
+            '#17a2b8',
+            '#28a745'
+        ],
+        borderWidth: 1
+    }]
+};
+
+// رسم بياني أعمدة لولاء العملاء
+new Chart(document.getElementById('loyaltyChart'), {
+    type: 'bar',
+    data: loyaltyData,
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}
+

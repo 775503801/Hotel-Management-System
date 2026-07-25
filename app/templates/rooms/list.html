@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block page_title %}إدارة الغرف{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-door-closed"></i> الغرف</h1>
+        <p class="text-muted">إدارة مخزون الغرف وحالاتها</p>
+    </div>
+    {% if current_user.is_admin() %}
+    <a href="{{ url_for('rooms.add_room') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> إضافة غرفة
+    </a>
+    {% endif %}
+</div>
+
+<!-- Statistics Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-house-door" style="font-size: 2rem; color: var(--accent-color);"></i>
+            <div class="stat-value">{{ room_stats.total }}</div>
+            <div class="stat-label">إجمالي الغرف</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-door-open" style="font-size: 2rem; color: #28a745;"></i>
+            <div class="stat-value">{{ room_stats.available }}</div>
+            <div class="stat-label">متاحة</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-person-check" style="font-size: 2rem; color: #dc3545;"></i>
+            <div class="stat-value">{{ room_stats.occupied }}</div>
+            <div class="stat-label">مشغولة</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-tools" style="font-size: 2rem; color: #ffc107;"></i>
+            <div class="stat-value">{{ room_stats.maintenance + room_stats.cleaning }}</div>
+            <div class="stat-label">صيانة/تنظيف</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <form method="GET" class="d-flex gap-2">
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="">جميع الحالات</option>
+                        <option value="available" {% if status_filter == 'available' %}selected{% endif %}>متاحة</option>
+                        <option value="occupied" {% if status_filter == 'occupied' %}selected{% endif %}>مشغولة</option>
+                        <option value="maintenance" {% if status_filter == 'maintenance' %}selected{% endif %}>صيانة</option>
+                        <option value="cleaning" {% if status_filter == 'cleaning' %}selected{% endif %}>تنظيف</option>
+                        <option value="reserved" {% if status_filter == 'reserved' %}selected{% endif %}>محجوزة</option>
+                    </select>
+
+                    <select name="room_type" class="form-select" onchange="this.form.submit()">
+                        <option value="">جميع الأنواع</option>
+                        <option value="Single" {% if room_type_filter == 'Single' %}selected{% endif %}>فردية</option>
+                        <option value="Double" {% if room_type_filter == 'Double' %}selected{% endif %}>مزدوجة</option>
+                        <option value="Suite" {% if room_type_filter == 'Suite' %}selected{% endif %}>جناح</option>
+                        <option value="Deluxe" {% if room_type_filter == 'Deluxe' %}selected{% endif %}>ديلوكس</option>
+                        <option value="Presidential" {% if room_type_filter == 'Presidential' %}selected{% endif %}>رئاسية</option>
+                    </select>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>رقم الغرفة</th>
+                        <th>النوع</th>
+                        <th>السعر (ريال)</th>
+                        <th>الحالة</th>
+                        <th>الطابق</th>
+                        <th>المميزات</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for room in rooms %}
+                    <tr>
+                        <td>
+                            <strong>{{ room.room_number }}</strong>
+                            {% if room.floor %}
+                            <br><small class="text-muted">الطابق {{ room.floor }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ room.get_room_type_display() }}</td>
+                        <td>{{ "%.2f"|format(room.price_per_night) }}</td>
+                        <td>
+                            {% if room.status == 'available' %}
+                            <span class="badge bg-success">متاحة</span>
+                            {% elif room.status == 'occupied' %}
+                            <span class="badge bg-danger">مشغولة</span>
+                            {% elif room.status == 'maintenance' %}
+                            <span class="badge bg-warning">صيانة</span>
+                            {% elif room.status == 'cleaning' %}
+                            <span class="badge bg-info">تنظيف</span>
+                            {% elif room.status == 'reserved' %}
+                            <span class="badge bg-secondary">محجوزة</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ room.floor or '-' }}</td>
+                        <td>
+                            <small>
+                                {% set features = room.get_features_list() %}
+                                {% if features %}
+                                {{ features|join('، ') }}
+                                {% else %}
+                                -
+                                {% endif %}
+                            </small>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('rooms.view_room', room_id=room.id) }}" class="btn btn-sm btn-info">
+                                <i class="bi bi-eye"></i> عرض
+                            </a>
+                            {% if current_user.is_admin() %}
+                            <a href="{{ url_for('rooms.edit_room', room_id=room.id) }}" class="btn btn-sm btn-warning">
+                                <i class="bi bi-pencil"></i> تعديل
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

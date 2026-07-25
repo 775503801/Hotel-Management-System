@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+
+{% block page_title %}تقرير الإشغال{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-house-door"></i> تقرير الإشغال</h1>
+        <p class="text-muted">معدلات إشغال الغرف والتحليل الزمني</p>
+    </div>
+    <div>
+        <a href="{{ url_for('reports.index') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للتقارير
+        </a>
+    </div>
+</div>
+
+<!-- Current Occupancy Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-house-door" style="font-size: 2rem; color: var(--accent-color);"></i>
+            <div class="stat-value">{{ total_rooms }}</div>
+            <div class="stat-label">إجمالي الغرف</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-door-open" style="font-size: 2rem; color: #28a745;"></i>
+            <div class="stat-value">{{ available_rooms }}</div>
+            <div class="stat-label">غرف متاحة</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-person-check" style="font-size: 2rem; color: #dc3545;"></i>
+            <div class="stat-value">{{ occupied_rooms }}</div>
+            <div class="stat-label">غرف مشغولة</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-percent" style="font-size: 2rem; color: #17a2b8;"></i>
+            <div class="stat-value">{{ occupancy_rate }}%</div>
+            <div class="stat-label">معدل الإشغال الحالي</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Occupancy Chart -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> اتجاه الإشغال في آخر 30 يوم
+            </div>
+            <div class="card-body">
+                <canvas id="occupancyChart" width="800" height="400"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Room Status Breakdown -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i> حالة الغرف
+            </div>
+            <div class="card-body">
+                <canvas id="roomStatusChart" width="400" height="300"></canvas>
+            </div>
+        </div>
+
+        <!-- Room Status Summary -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> ملخص الحالة
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-success">{{ available_rooms }}</div>
+                        <small class="text-muted">متاحة</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-danger">{{ occupied_rooms }}</div>
+                        <small class="text-muted">مشغولة</small>
+                    </div>
+                </div>
+
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-warning">{{ maintenance_rooms }}</div>
+                        <small class="text-muted">صيانة</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-info">{{ cleaning_rooms }}</div>
+                        <small class="text-muted">تنظيف</small>
+                    </div>
+                </div>
+
+                <hr>
+
+                <div class="text-center">
+                    <div class="h3 text-primary">{{ occupancy_rate }}%</div>
+                    <small class="text-muted">معدل الإشغال</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Occupancy Data -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-table"></i> بيانات الإشغال التفصيلية (آخر 30 يوم)
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>عدد الغرف المشغولة</th>
+                        <th>معدل الإشغال</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in daily_occupancy %}
+                    <tr>
+                        <td>{{ day.date_arabic }}</td>
+                        <td>{{ day.occupied }}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <span class="me-2">{{ "%.1f"|format(day.rate) }}%</span>
+                                <div class="progress flex-grow-1" style="height: 6px;">
+                                    <div class="progress-bar bg-primary" role="progressbar"
+                                         style="width: {{ day.rate }}%"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if day.rate >= 80 %}
+                            <span class="badge bg-success">ممتاز</span>
+                            {% elif day.rate >= 60 %}
+                            <span class="badge bg-warning">جيد</span>
+                            {% elif day.rate >= 40 %}
+                            <span class="badge bg-info">متوسط</span>
+                            {% else %}
+                            <span class="badge bg-danger">ضعيف</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Recommendations -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-lightbulb"></i> توصيات لتحسين الإشغال
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% if occupancy_rate < 50 %}
+            <div class="col-md-4 mb-3">
+                <div class="alert alert-warning">
+                    <h6><i class="bi bi-exclamation-triangle"></i> إشغال منخفض</h6>
+                    <p>معدل الإشغال أقل من 50%. يُنصح بـ:</p>
+                    <ul class="mb-0 small">
+                        <li>تخفيض الأسعار</li>
+                        <li>عروض خاصة</li>
+                        <li>حملات تسويقية</li>
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if occupied_rooms > total_rooms * 0.8 %}
+            <div class="col-md-4 mb-3">
+                <div class="alert alert-success">
+                    <h6><i class="bi bi-check-circle"></i> إشغال ممتاز</h6>
+                    <p>معدل الإشغال عالي جداً!</p>
+                    <small>يمكن زيادة الأسعار تدريجياً</small>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if maintenance_rooms > 0 %}
+            <div class="col-md-4 mb-3">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-tools"></i> غرف تحت الصيانة</h6>
+                    <p>{{ maintenance_rooms }} غرفة تحت الصيانة</p>
+                    <small>يؤثر على معدل الإشغال المتاح</small>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <hr>
+
+        <div class="row">
+            <div class="col-md-6">
+                <h6>نصائح عامة لتحسين الإشغال:</h6>
+                <ul class="small">
+                    <li>تحسين خدمة العملاء لزيادة التكرار</li>
+                    <li>عروض موسمية ومناسبات خاصة</li>
+                    <li>شراكات مع شركات السفر والسياحة</li>
+                    <li>برامج ولاء للعملاء الدائمين</li>
+                    <li>تحسين موقع الفندق عبر الإنترنت</li>
+                </ul>
+            </div>
+
+            <div class="col-md-6">
+                <h6>مؤشرات الأداء الرئيسية:</h6>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="h5 text-primary">{{ occupancy_rate }}%</div>
+                        <small>معدل الإشغال</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="h5 text-success">{{ "%.1f"|format((occupied_rooms / total_rooms * 100) if total_rooms > 0 else 0) }}%</div>
+                        <small>معدل الاستغلال</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="h5 text-info">{{ "%.0f"|format(total_rooms - available_rooms - occupied_rooms - maintenance_rooms) }}</div>
+                        <small>غرف في التنظيف</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// بيانات الإشغال اليومية
+const occupancyData = {
+    labels: [
+        {% for day in daily_occupancy %}
+        '{{ day.date_arabic }}'{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ],
+    datasets: [{
+        label: 'عدد الغرف المشغولة',
+        data: [
+            {% for day in daily_occupancy %}
+            {{ day.occupied }}{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+        borderColor: 'var(--accent-color)',
+        backgroundColor: 'rgba(197, 160, 89, 0.1)',
+        tension: 0.4,
+        fill: true
+    }, {
+        label: 'معدل الإشغال (%)',
+        data: [
+            {% for day in daily_occupancy %}
+            {{ day.rate }}{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+        borderColor: '#28a745',
+        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+        yAxisID: 'percentage',
+        tension: 0.4,
+        fill: true
+    }]
+};
+
+// رسم بياني خطي للإشغال
+new Chart(document.getElementById('occupancyChart'), {
+    type: 'line',
+    data: occupancyData,
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                type: 'linear',
+                display: true,
+                position: 'left',
+                title: {
+                    display: true,
+                    text: 'عدد الغرف'
+                }
+            },
+            percentage: {
+                type: 'linear',
+                display: true,
+                position: 'right',
+                title: {
+                    display: true,
+                    text: 'النسبة المئوية (%)'
+                },
+                grid: {
+                    drawOnChartArea: false,
+                },
+            }
+        }
+    }
+});
+
+// بيانات حالة الغرف
+const roomStatusData = {
+    labels: ['متاحة', 'مشغولة', 'صيانة', 'تنظيف'],
+    datasets: [{
+        data: [{{ available_rooms }}, {{ occupied_rooms }}, {{ maintenance_rooms }}, {{ cleaning_rooms }}],
+        backgroundColor: [
+            '#28a745',
+            '#dc3545',
+            '#ffc107',
+            '#17a2b8'
+        ]
+    }]
+};
+
+// رسم بياني دائري لحالة الغرف
+new Chart(document.getElementById('roomStatusChart'), {
+    type: 'doughnut',
+    data: roomStatusData,
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+            }
+        }
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}
+

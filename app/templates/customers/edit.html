@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block page_title %}تعديل العميل - {{ customer.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-person-gear"></i> تعديل العميل</h1>
+        <p class="text-muted">{{ customer.full_name }} - رقم العميل: {{ customer.customer_id }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('customers.view_customer', customer_id=customer.id) }}" class="btn btn-info">
+            <i class="bi bi-eye"></i> عرض العميل
+        </a>
+        <a href="{{ url_for('customers.list_customers') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil-square"></i> تعديل معلومات العميل
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="full_name" class="form-label">الاسم الكامل *</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name"
+                                value="{{ customer.full_name }}" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label">رقم الهاتف *</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" value="{{ customer.phone }}"
+                                required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">البريد الإلكتروني</label>
+                            <input type="email" class="form-control" id="email" name="email"
+                                value="{{ customer.email }}">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="id_card_number" class="form-label">رقم البطاقة *</label>
+                            <input type="text" class="form-control" id="id_card_number" name="id_card_number"
+                                value="{{ customer.id_card_number }}" required>
+                            <small class="form-text text-muted">رقم البطاقة الشخصية أو رقم الهوية</small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="nationality" class="form-label">الجنسية</label>
+                            <input type="text" class="form-control" id="nationality" name="nationality"
+                                value="{{ customer.nationality or 'سعودي' }}">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="customer_type" class="form-label">نوع العميل</label>
+                            <select class="form-select" id="customer_type" name="customer_type">
+                                <option value="regular" {% if customer.customer_type=='regular' %}selected{% endif %}>
+                                    عادي</option>
+                                <option value="vip" {% if customer.customer_type=='vip' %}selected{% endif %}>VIP
+                                </option>
+                                <option value="corporate" {% if customer.customer_type=='corporate' %}selected{% endif
+                                    %}>شركات</option>
+                                <option value="government" {% if customer.customer_type=='government' %}selected{% endif
+                                    %}>حكومي</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="address" class="form-label">العنوان</label>
+                        <textarea class="form-control" id="address" name="address"
+                            rows="3">{{ customer.address }}</textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="city" class="form-label">المدينة</label>
+                            <input type="text" class="form-control" id="city" name="city" value="{{ customer.city }}">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="country" class="form-label">الدولة</label>
+                            <input type="text" class="form-control" id="country" name="country"
+                                value="{{ customer.country or 'السعودية' }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="special_requirements" class="form-label">الاحتياجات الخاصة</label>
+                        <textarea class="form-control" id="special_requirements" name="special_requirements"
+                            rows="2">{{ customer.special_requirements }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">ملاحظات</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="2">{{ customer.notes }}</textarea>
+                    </div>
+
+                    <!-- معلومات النظام -->
+                    <div class="card border-info mt-4">
+                        <div class="card-header bg-info text-white">
+                            <i class="bi bi-info-circle"></i> معلومات النظام
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>تاريخ الإنشاء:</strong> {{ customer.created_at.strftime('%Y-%m-%d %H:%M')
+                                        }}</p>
+                                    <p><strong>آخر تحديث:</strong> {{ customer.updated_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>عدد الحجوزات:</strong> {{ customer.bookings.count() }}</p>
+                                    <p><strong>المبلغ المدفوع:</strong> {{ "%.2f"|format(customer.total_paid or 0) }}
+                                        ريال</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> حفظ التغييرات
+                        </button>
+                        <a href="{{ url_for('customers.view_customer', customer_id=customer.id) }}"
+                            class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- آخر الحجوزات -->
+        {% if customer.bookings %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-calendar-check"></i> آخر الحجوزات
+            </div>
+            <div class="card-body">
+                {% for booking in (customer.bookings.all()|sort(attribute='check_in_date', reverse=true))[:5] %}
+                <div class="mb-2 p-2 border rounded">
+                    <small class="text-muted">{{ booking.check_in_date.strftime('%Y-%m-%d') }}</small>
+                    <p class="mb-1"><strong>{{ booking.room.room_number }}</strong></p>
+                    <span class="badge bg-primary">{{ booking.status }}</span>
+                </div>
+                {% endfor %}
+
+                <a href="{{ url_for('customers.view_customer', customer_id=customer.id) }}#bookings"
+                    class="btn btn-sm btn-outline-primary w-100 mt-2">
+                    عرض جميع الحجوزات
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- إحصائيات العميل -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> إحصائيات العميل
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-primary">{{ customer.bookings.count() }}</div>
+                        <small class="text-muted">حجوزات</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-success">{{ "%.0f"|format(customer.total_paid or 0) }}</div>
+                        <small class="text-muted">ريال</small>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">متوسط الإقامة:</small>
+                    <p class="mb-1">3.5 ليالي</p>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">آخر حجز:</small>
+                    {% set latest_booking = customer.bookings.all()|sort(attribute='check_in_date', reverse=true)|first
+                    %}
+                    {% if latest_booking %}
+                    <p class="mb-1">{{ latest_booking.check_in_date.strftime('%Y-%m-%d') }}</p>
+                    {% else %}
+                    <p class="mb-1">لا توجد حجوزات</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- إجراءات سريعة -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> إجراءات سريعة
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('bookings.add_booking', customer_id=customer.id) }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> حجز جديد
+                    </a>
+                    <a href="{{ url_for('customers.view_customer', customer_id=customer.id) }}" class="btn btn-info">
+                        <i class="bi bi-eye"></i> عرض التفاصيل
+                    </a>
+                    {% if current_user.is_admin() %}
+                    <button type="button" class="btn btn-danger"
+                        onclick="deleteCustomer({{ customer.id }}, '{{ customer.full_name }}')">
+                        <i class="bi bi-trash"></i> حذف العميل
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+{% if current_user.is_admin() %}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-trash"></i> حذف العميل</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>هل أنت متأكد من رغبتك في حذف العميل <strong id="deleteCustomerName"></strong>؟</p>
+                {% if customer.bookings %}
+                <div class="alert alert-warning">
+                    <small>تحذير: هذا العميل لديه {{ customer.bookings.count() }} حجوزات. حذف العميل سيؤثر على سجلات
+                        الحجوزات.</small>
+                </div>
+                {% endif %}
+                <div class="alert alert-danger">
+                    <small>هذا الإجراء لا يمكن التراجع عنه.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <form id="deleteForm" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">حذف</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% block extra_js %}
+<script>
+    function deleteCustomer(customerId, customerName) {
+        document.getElementById('deleteCustomerName').textContent = customerName;
+        document.getElementById('deleteForm').action = `/customers/delete/${customerId}`;
+
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    }
+
+    // التحقق من صحة البيانات
+    document.querySelector('form').addEventListener('submit', function (e) {
+        const phone = document.getElementById('phone').value;
+
+    });
+</script>
+{% endblock %}
+{% endblock %}

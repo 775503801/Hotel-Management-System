@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block page_title %}إدارة القائمة والخدمات - الفندق الحصين{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1><i class="bi bi-list-stars"></i> إدارة قائمة الخدمات</h1>
+        <p class="text-muted">إضافة وتعديل الأطعمة والخدمات المتاحة للنزلاء عبر التطبيق</p>
+    </div>
+    <a href="{{ url_for('hotel_services.add_item') }}" class="btn btn-success">
+        <i class="bi bi-plus-lg"></i> إضافة عنصر جديد
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>الاسم</th>
+                                <th>التصنيف</th>
+                                <th>السعر</th>
+                                <th>الوصف</th>
+                                <th>الحالة</th>
+                                <th class="text-center">الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td><strong>{{ item.name }}</strong></td>
+                                <td>
+                                    {% if item.category == 'food' %}
+                                    <span class="badge bg-info"><i class="bi bi-egg-fried"></i> طعام</span>
+                                    {% elif item.category == 'drink' %}
+                                    <span class="badge bg-primary"><i class="bi bi-cup-straw"></i> شراب</span>
+                                    {% elif item.category == 'housekeeping' %}
+                                    <span class="badge bg-secondary"><i class="bi bi-house-door"></i> تدبير منزلي</span>
+                                    {% else %}
+                                    <span class="badge bg-dark">أخرى</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="text-success fw-bold">{{ "%.2f"|format(item.price) }}</span> ريال</td>
+                                <td><small class="text-muted">{{ item.description or '-' }}</small></td>
+                                <td>
+                                    {% if item.is_available %}
+                                    <span class="text-success"><i class="bi bi-check-circle-fill"></i> متاح</span>
+                                    {% else %}
+                                    <span class="text-danger"><i class="bi bi-x-circle-fill"></i> غير متاح</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <form method="POST" action="{{ url_for('hotel_services.toggle_item_availability', item_id=item.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-{{ 'outline-danger' if item.is_available else 'outline-success' }}">
+                                            {{ 'إيقاف' if item.is_available else 'تفعيل' }}
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4">القائمة فارغة حالياً</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

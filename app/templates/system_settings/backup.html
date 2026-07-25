@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+
+{% block page_title %}إعدادات النسخ الاحتياطي{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-hdd"></i> إعدادات النسخ الاحتياطي</h1>
+    <p class="text-muted">إدارة النسخ الاحتياطية التلقائية واليدوية</p>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> إعدادات النسخ الاحتياطي
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <!-- تفعيل النسخ الاحتياطي -->
+                    <div class="mb-4">
+                        <h5><i class="bi bi-toggle-on"></i> النسخ الاحتياطي التلقائي</h5>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="backup_enabled" name="backup_enabled"
+                                   {% if settings.backup_enabled %}checked{% endif %}>
+                            <label class="form-check-label" for="backup_enabled">
+                                تفعيل النسخ الاحتياطي التلقائي
+                            </label>
+                        </div>
+                        <small class="form-text text-muted">
+                            عند التفعيل، سيتم إنشاء نسخ احتياطية تلقائياً حسب التكرار المحدد.
+                        </small>
+                    </div>
+
+                    <hr>
+
+                    <!-- إعدادات التكرار -->
+                    <div class="mb-4" id="backup_frequency_div" {% if not settings.backup_enabled %}style="display: none;"{% endif %}>
+                        <h5><i class="bi bi-calendar"></i> تكرار النسخ الاحتياطي</h5>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="backup_frequency" class="form-label">التكرار</label>
+                                <select class="form-select" id="backup_frequency" name="backup_frequency">
+                                    <option value="hourly" {% if settings.backup_frequency == 'hourly' %}selected{% endif %}>كل ساعة</option>
+                                    <option value="daily" {% if settings.backup_frequency == 'daily' %}selected{% endif %}>يومياً</option>
+                                    <option value="weekly" {% if settings.backup_frequency == 'weekly' %}selected{% endif %}>أسبوعياً</option>
+                                    <option value="monthly" {% if settings.backup_frequency == 'monthly' %}selected{% endif %}>شهرياً</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="backup_time" class="form-label">وقت النسخ (24 ساعة)</label>
+                                <input type="time" class="form-control" id="backup_time" name="backup_time" value="02:00">
+                                <small class="form-text text-muted">الوقت المفضل لإنشاء النسخ الاحتياطية</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> حفظ الإعدادات
+                        </button>
+                        <a href="{{ url_for('system_settings.index') }}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- قائمة النسخ الاحتياطية -->
+        <div class="card mt-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-folder"></i> النسخ الاحتياطية المتاحة</span>
+                <button type="button" class="btn btn-success btn-sm" onclick="createBackup()">
+                    <i class="bi bi-plus-circle"></i> إنشاء نسخة يدوية
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>اسم الملف</th>
+                                <th>التاريخ والوقت</th>
+                                <th>الحجم</th>
+                                <th>الحالة</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="backupTable">
+                            {% if backup_files %}
+                                {% for backup in backup_files %}
+                                <tr>
+                                    <td>{{ backup.name }}</td>
+                                    <td>{{ backup.created.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>{{ "%.1f"|format(backup.size / 1024 / 1024) }} MB</td>
+                                    <td><span class="badge bg-success">متاح</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{{ url_for('system_settings.download_backup', filename=backup.name) }}"
+                                               class="btn btn-outline-primary" title="تنزيل">
+                                                <i class="bi bi-download"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-outline-danger"
+                                                    onclick="deleteBackup('{{ backup.name }}')" title="حذف">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">
+                                    <i class="bi bi-info-circle"></i> لا توجد نسخ احتياطية متاحة حالياً
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="alert alert-info">
+                    <small>
+                        <i class="bi bi-info-circle"></i>
+                        <strong>ملاحظة:</strong> النسخ الاحتياطية محفوظة في مجلد آمن على الخادم.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- إحصائيات النسخ الاحتياطي -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> إحصائيات النسخ الاحتياطي
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-primary">{{ total_backups }}</div>
+                        <small class="text-muted">إجمالي النسخ</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-success">{{ "%.1f"|format(total_size / 1024 / 1024) }} MB</div>
+                        <small class="text-muted">إجمالي الحجم</small>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <small class="text-muted">آخر نسخة احتياطية</small>
+                    <p class="mb-1">
+                        {% if last_backup %}
+                        {{ last_backup.strftime('%Y-%m-%d %H:%M') }}
+                        {% else %}
+                        لم يتم إنشاء نسخة بعد
+                        {% endif %}
+                    </p>
+                </div>
+
+                <div class="mb-3">
+                    <small class="text-muted">الحالة</small>
+                    <div class="mt-1">
+                        {% if settings.backup_enabled %}
+                        <span class="badge bg-success">نشط</span>
+                        {% else %}
+                        <span class="badge bg-secondary">معطل</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if settings.backup_enabled %}
+                <div class="alert alert-success">
+                    <small>
+                        <i class="bi bi-check-circle"></i>
+                        <strong>النسخ التلقائي مفعل:</strong> {{ settings.backup_frequency }} الساعة 02:00
+                    </small>
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    <small>
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>تحذير:</strong> النسخ الاحتياطي التلقائي معطل
+                    </small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- نصائح الأمان -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-shield-check"></i> نصائح الأمان
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success">
+                    <small>
+                        <strong>💾 النسخ المنتظم:</strong><br>
+                        احرص على إنشاء نسخ احتياطية منتظمة لحماية بياناتك.
+                    </small>
+                </div>
+
+                <div class="alert alert-info">
+                    <small>
+                        <strong>🔒 التخزين الآمن:</strong><br>
+                        احفظ النسخ الاحتياطية في مكان آمن خارج الخادم.
+                    </small>
+                </div>
+
+                <div class="alert alert-warning">
+                    <small>
+                        <strong>⚡ الاختبار الدوري:</strong><br>
+                        اختبر استعادة البيانات من النسخ الاحتياطية بانتظام.
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- إجراءات سريعة -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> إجراءات سريعة
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary" onclick="createBackup()">
+                        <i class="bi bi-plus-circle"></i> نسخة احتياطية فورية
+                    </button>
+
+                    <button type="button" class="btn btn-info" onclick="viewBackupHistory()">
+                        <i class="bi bi-clock-history"></i> تاريخ النسخ
+                    </button>
+
+                    <button type="button" class="btn btn-warning" onclick="cleanupOldBackups()">
+                        <i class="bi bi-trash"></i> تنظيف النسخ القديمة
+                    </button>
+
+                    <button type="button" class="btn btn-danger" onclick="emergencyRestore()">
+                        <i class="bi bi-arrow-counterclockwise"></i> استعادة طوارئ
+                    </button>
+                </div>
+
+                <div class="alert alert-danger mt-3">
+                    <small>
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>تحذير:</strong> استعادة البيانات ستستبدل البيانات الحالية.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// إظهار/إخفاء إعدادات التكرار
+document.getElementById('backup_enabled').addEventListener('change', function() {
+    const frequencyDiv = document.getElementById('backup_frequency_div');
+    if (this.checked) {
+        frequencyDiv.style.display = 'block';
+    } else {
+        frequencyDiv.style.display = 'none';
+    }
+});
+
+// إنشاء نسخة احتياطية
+function createBackup() {
+    if (confirm('هل أنت متأكد من رغبتك في إنشاء نسخة احتياطية الآن؟')) {
+        // إظهار رسالة التحميل
+        const button = event.target;
+        const originalText = button.innerHTML;
+        button.innerHTML = '<i class="bi bi-hourglass-split"></i> جاري الإنشاء...';
+        button.disabled = true;
+
+        fetch('/settings/backup/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                InternalNotifications.success('تم إنشاء النسخة الاحتياطية بنجاح!', 'نجح النسخ');
+                location.reload(); // إعادة تحميل الصفحة لعرض النسخة الجديدة
+            } else {
+                InternalNotifications.error('حدث خطأ أثناء إنشاء النسخة الاحتياطية.', 'خطأ في النسخ');
+            }
+        })
+        .catch(error => {
+            InternalNotifications.error('حدث خطأ في الشبكة.', 'خطأ في الاتصال');
+        })
+        .finally(() => {
+            // إعادة النص الأصلي
+            button.innerHTML = originalText;
+            button.disabled = false;
+        });
+    }
+}
+
+// تحميل قائمة النسخ الاحتياطية
+function loadBackupList() {
+    // التحقق من وجود عناصر النسخ الاحتياطية (لا نحتاج لإعادة تحميل كامل)
+    console.log('تحديث قائمة النسخ الاحتياطية...');
+}
+
+// عرض تاريخ النسخ
+function viewBackupHistory() {
+    InternalNotifications.info('ميزة عرض تاريخ النسخ ستكون متاحة قريباً.', 'قريباً');
+}
+
+// تنظيف النسخ القديمة
+function cleanupOldBackups() {
+    if (confirm('هل أنت متأكد من رغبتك في حذف النسخ الاحتياطية القديمة (أقدم من 30 يوماً)؟')) {
+        fetch('/settings/backup/cleanup', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                InternalNotifications.success('تم تنظيف النسخ الاحتياطية القديمة بنجاح.', 'تم التنظيف');
+                location.reload();
+            } else {
+                InternalNotifications.error('حدث خطأ أثناء التنظيف.', 'خطأ في التنظيف');
+            }
+        })
+        .catch(error => {
+            InternalNotifications.error('حدث خطأ في الشبكة.', 'خطأ في الاتصال');
+        });
+    }
+}
+
+// حذف نسخة احتياطية
+function deleteBackup(filename) {
+    if (confirm(`هل أنت متأكد من رغبتك في حذف النسخة الاحتياطية "${filename}"؟`)) {
+        fetch(`/settings/backup/delete/${filename}`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                InternalNotifications.success('تم حذف النسخة الاحتياطية بنجاح.', 'تم الحذف');
+                location.reload();
+            } else {
+                InternalNotifications.error('حدث خطأ أثناء الحذف: ' + data.error, 'خطأ في الحذف');
+            }
+        })
+        .catch(error => {
+            InternalNotifications.error('حدث خطأ في الشبكة.', 'خطأ في الاتصال');
+        });
+    }
+}
+
+// استعادة طوارئ
+function emergencyRestore() {
+    InternalNotifications.confirm(
+        'هل أنت متأكد من رغبتك في استعادة البيانات من النسخة الاحتياطية الأخيرة؟ هذا الإجراء لا يمكن التراجع عنه.',
+        'تأكيد الاستعادة',
+        () => {
+            InternalNotifications.info('بدء عملية الاستعادة... سيتم إعادة تشغيل النظام.', 'جاري الاستعادة');
+            // هنا سيتم إعادة توجيه لصفحة الاستعادة
+        }
+    );
+}
+
+// تحقق من صحة البيانات
+document.querySelector('form').addEventListener('submit', function(e) {
+    const backupEnabled = document.getElementById('backup_enabled').checked;
+    const frequency = document.getElementById('backup_frequency').value;
+
+    if (backupEnabled && !frequency) {
+        e.preventDefault();
+        InternalNotifications.warning('يرجى تحديد تكرار النسخ الاحتياطي', 'حقل مطلوب');
+        return;
+    }
+
+    // تأكيد الحفظ
+    e.preventDefault();
+    InternalNotifications.confirm(
+        'هل أنت متأكد من حفظ إعدادات النسخ الاحتياطي؟',
+        'تأكيد الحفظ',
+        () => {
+            // إرسال النموذج
+            e.target.submit();
+        }
+    );
+});
+
+// تحميل البيانات عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    // البيانات يتم تحميلها من الخادم مباشرة في الـ template
+    console.log('صفحة النسخ الاحتياطي جاهزة');
+});
+</script>
+{% endblock %}
+{% endblock %}

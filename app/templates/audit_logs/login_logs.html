@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block page_title %}سجلات الدخول{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-person-check"></i> سجلات الدخول والخروج</h1>
+        <p class="text-muted">تتبع محاولات تسجيل الدخول والأنشطة الأمنية</p>
+    </div>
+    <div>
+        <a href="{{ url_for('audit.list_logs') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للسجلات
+        </a>
+    </div>
+</div>
+
+<!-- Login Statistics -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-person-check" style="font-size: 2rem; color: #28a745;"></i>
+            <div class="stat-value">{{ logs|selectattr('action', 'equalto', 'login')|selectattr('status', 'equalto', 'success')|list|length }}</div>
+            <div class="stat-label">تسجيلات دخول ناجحة</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-person-x" style="font-size: 2rem; color: #dc3545;"></i>
+            <div class="stat-value">{{ logs|selectattr('action', 'equalto', 'login')|selectattr('status', 'equalto', 'failed')|list|length }}</div>
+            <div class="stat-label">محاولات فاشلة</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-box-arrow-left" style="font-size: 2rem; color: #17a2b8;"></i>
+            <div class="stat-value">{{ logs|selectattr('action', 'equalto', 'logout')|list|length }}</div>
+            <div class="stat-label">تسجيلات خروج</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card">
+            <i class="bi bi-shield-lock" style="font-size: 2rem; color: #ffc107;"></i>
+            <div class="stat-value">{{ logs|selectattr('action', 'equalto', 'login')|selectattr('status', 'equalto', 'failed')|groupby('ip_address')|list|length }}</div>
+            <div class="stat-label">عناوين IP مشبوهة</div>
+        </div>
+    </div>
+</div>
+
+<!-- Login Logs Table -->
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-table"></i> تفاصيل تسجيلات الدخول</span>
+            <span class="badge bg-primary">{{ logs|length }} تسجيل</span>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if logs %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>التاريخ والوقت</th>
+                        <th>المستخدم</th>
+                        <th>العملية</th>
+                        <th>الحالة</th>
+                        <th>عنوان IP</th>
+                        <th>المتصفح</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr class="{% if log.status == 'failed' %}table-danger{% endif %}">
+                        <td>
+                            <strong>{{ log.created_at.strftime('%Y-%m-%d') }}</strong><br>
+                            <small class="text-muted">{{ log.created_at.strftime('%H:%M:%S') }}</small>
+                        </td>
+                        <td>
+                            {% if log.username %}
+                            <span class="badge bg-primary">{{ log.username }}</span>
+                            {% else %}
+                            <span class="badge bg-secondary">غير محدد</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if log.action == 'login' %}
+                            <span class="badge bg-success"><i class="bi bi-box-arrow-in-right"></i> دخول</span>
+                            {% elif log.action == 'logout' %}
+                            <span class="badge bg-info"><i class="bi bi-box-arrow-left"></i> خروج</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ log.action }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if log.status == 'success' %}
+                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> ناجح</span>
+                            {% elif log.status == 'failed' %}
+                            <span class="badge bg-danger"><i class="bi bi-x-circle"></i> فاشل</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <code>{{ log.ip_address or 'غير محدد' }}</code>
+                        </td>
+                        <td>
+                            <small class="text-muted">
+                                {% if log.user_agent %}
+                                {{ log.user_agent[:50] }}{% if log.user_agent|length > 50 %}...{% endif %}
+                                {% else %}
+                                غير محدد
+                                {% endif %}
+                            </small>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('audit.view_log', log_id=log.id) }}"
+                               class="btn btn-sm btn-info">
+                                <i class="bi bi-eye"></i> التفاصيل
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Failed Login Attempts Summary -->
+        {% set failed_logins = logs|selectattr('action', 'equalto', 'login')|selectattr('status', 'equalto', 'failed') %}
+        {% if failed_logins %}
+        <div class="mt-4">
+            <h6 class="text-danger"><i class="bi bi-exclamation-triangle"></i> ملخص المحاولات الفاشلة</h6>
+            <div class="alert alert-danger">
+                <p><strong>عدد المحاولات الفاشلة:</strong> {{ failed_logins|list|length }}</p>
+
+                <div class="mt-3">
+                    <h6>أكثر العناوين شيوعاً:</h6>
+                    {% set ip_counts = {} %}
+                    {% for log in failed_logins %}
+                        {% if log.ip_address %}
+                            {% set _ = ip_counts.update({log.ip_address: (ip_counts.get(log.ip_address, 0) + 1)}) %}
+                        {% endif %}
+                    {% endfor %}
+
+                    <div class="row">
+                        {% for ip, count in ip_counts.items() %}
+                        <div class="col-md-3 mb-2">
+                            <code>{{ ip }}</code>
+                            <span class="badge bg-danger ms-1">{{ count }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Recent Activity -->
+        <div class="mt-4">
+            <h6><i class="bi bi-clock-history"></i> النشاط الأخير (آخر 24 ساعة)</h6>
+            {% set recent_logs = logs|selectattr('created_at', 'greaterthan', (now|replace(days=-1))) %}
+            {% if recent_logs %}
+            <div class="table-responsive">
+                <table class="table table-sm table-borderless">
+                    <tbody>
+                        {% for log in recent_logs[:10] %}
+                        <tr>
+                            <td width="150">{{ log.created_at.strftime('%H:%M') }}</td>
+                            <td>
+                                {% if log.username %}{{ log.username }}{% else %}مستخدم غير معروف{% endif %}
+                                {% if log.action == 'login' %}سجل دخول{% elif log.action == 'logout' %}سجل خروج{% endif %}
+                                {% if log.status == 'failed' %}(فاشل){% endif %}
+                            </td>
+                            <td width="100">
+                                <code class="small">{{ log.ip_address }}</code>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted small">لا توجد أنشطة حديثة في آخر 24 ساعة</p>
+            {% endif %}
+        </div>
+
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-person-x" style="font-size: 3rem; color: #ccc;"></i>
+            <h4 class="mt-3 text-muted">لا توجد سجلات دخول</h4>
+            <p class="text-muted">لم يتم العثور على أي سجلات تسجيل دخول</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// تحديث تلقائي للسجلات
+setInterval(function() {
+    // يمكن إضافة تحديث تلقائي للسجلات الجديدة
+    console.log('فحص السجلات الجديدة...');
+}, 60000); // كل دقيقة
+
+// تنبيه للمحاولات الفاشلة المتكررة
+{% set failed_count = logs|selectattr('action', 'equalto', 'login')|selectattr('status', 'equalto', 'failed')|list|length %}
+{% if failed_count > 5 %}
+document.addEventListener('DOMContentLoaded', function() {
+    // إضافة تنبيه للمحاولات الفاشلة المتكررة
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-warning alert-dismissible fade show';
+    alertDiv.innerHTML = `
+        <i class="bi bi-exclamation-triangle"></i>
+        <strong>تحذير أمني:</strong> تم اكتشاف {{ failed_count }} محاولة دخول فاشلة.
+        تأكد من مراجعة إعدادات الأمان.
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.querySelector('.page-header').insertAdjacentElement('afterend', alertDiv);
+});
+{% endif %}
+</script>
+{% endblock %}
+{% endblock %}
+

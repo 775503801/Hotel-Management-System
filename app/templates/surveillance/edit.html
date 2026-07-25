@@ -1,0 +1,453 @@
+{% extends "base.html" %}
+
+{% block page_title %}تعديل الكاميرا - {{ camera.camera_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-camera"></i> تعديل الكاميرا</h1>
+        <p class="text-muted">{{ camera.camera_name }} - {{ camera.location }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('surveillance.view_camera', camera_id=camera.id) }}" class="btn btn-info">
+            <i class="bi bi-eye"></i> عرض الكاميرا
+        </a>
+        <a href="{{ url_for('surveillance.list_cameras') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil-square"></i> تعديل معلومات الكاميرا
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="camera_id" class="form-label">معرف الكاميرا *</label>
+                            <input type="text" class="form-control" id="camera_id" name="camera_id"
+                                value="{{ camera.camera_id }}" required pattern="^[A-Z0-9_]+$">
+                            <small class="form-text text-muted">مثال: CAM001</small>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="camera_name" class="form-label">اسم الكاميرا *</label>
+                            <input type="text" class="form-control" id="camera_name" name="camera_name"
+                                value="{{ camera.camera_name }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="location" class="form-label">الموقع *</label>
+                            <select class="form-select" id="location" name="location" required>
+                                <option value="">اختر الموقع</option>
+                                <option value="entrance" {% if camera.location=='entrance' %}selected{% endif %}>المدخل
+                                    الرئيسي</option>
+                                <option value="lobby" {% if camera.location=='lobby' %}selected{% endif %}>الاستقبال
+                                </option>
+                                <option value="corridor_floor_1" {% if camera.location=='corridor_floor_1' %}selected{%
+                                    endif %}>الممر - الطابق الأول</option>
+                                <option value="corridor_floor_2" {% if camera.location=='corridor_floor_2' %}selected{%
+                                    endif %}>الممر - الطابق الثاني</option>
+                                <option value="corridor_floor_3" {% if camera.location=='corridor_floor_3' %}selected{%
+                                    endif %}>الممر - الطابق الثالث</option>
+                                <option value="parking" {% if camera.location=='parking' %}selected{% endif %}>موقف
+                                    السيارات</option>
+                                <option value="restaurant" {% if camera.location=='restaurant' %}selected{% endif %}>
+                                    المطعم</option>
+                                <option value="pool" {% if camera.location=='pool' %}selected{% endif %}>المسبح</option>
+                                <option value="gym" {% if camera.location=='gym' %}selected{% endif %}>النادي الرياضي
+                                </option>
+                                <option value="elevator" {% if camera.location=='elevator' %}selected{% endif %}>المصعد
+                                </option>
+                                <option value="staircase" {% if camera.location=='staircase' %}selected{% endif %}>الدرج
+                                </option>
+                                <option value="storage" {% if camera.location=='storage' %}selected{% endif %}>المخزن
+                                </option>
+                                <option value="back_entrance" {% if camera.location=='back_entrance' %}selected{% endif
+                                    %}>المدخل الخلفي</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="camera_type" class="form-label">نوع الكاميرا</label>
+                            <select class="form-select" id="camera_type" name="camera_type">
+                                <option value="dome" {% if camera.camera_type=='dome' %}selected{% endif %}>قبة (Dome)
+                                </option>
+                                <option value="bullet" {% if camera.camera_type=='bullet' %}selected{% endif %}>أسطوانية
+                                    (Bullet)</option>
+                                <option value="ptz" {% if camera.camera_type=='ptz' %}selected{% endif %}>متحركة (PTZ)
+                                </option>
+                                <option value="fixed" {% if camera.camera_type=='fixed' %}selected{% endif %}>ثابتة
+                                    (Fixed)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="ip_address" class="form-label">عنوان IP *</label>
+                            <input type="text" class="form-control" id="ip_address" name="ip_address" required
+                                value="{{ camera.ip_address }}"
+                                pattern="^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$">
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="resolution" class="form-label">الجودة</label>
+                            <select class="form-select" id="resolution" name="resolution">
+                                <option value="720p" {% if camera.resolution=='720p' %}selected{% endif %}>720p HD
+                                </option>
+                                <option value="1080p" {% if camera.resolution=='1080p' %}selected{% endif %}>1080p Full
+                                    HD</option>
+                                <option value="4K" {% if camera.resolution=='4K' %}selected{% endif %}>4K Ultra HD
+                                </option>
+                                <option value="" {% if not camera.resolution %}selected{% endif %}>غير محدد</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="floor" class="form-label">الطابق</label>
+                            <input type="number" class="form-control" id="floor" name="floor" value="{{ camera.floor }}"
+                                min="0" max="20">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="rtsp_url" class="form-label">رابط البث المباشر (RTSP) *</label>
+                        <input type="url" class="form-control" id="rtsp_url" name="rtsp_url" required
+                            value="{{ camera.rtsp_url }}" placeholder="rtsp://username:password@ip:port/stream">
+                        <small class="form-text text-muted">رابط البث إلزامي لتشغيل الكاميرا في النظام</small>
+                    </div>
+
+                    <!-- المميزات -->
+                    <div class="mb-3">
+                        <label class="form-label">المميزات والإعدادات</label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_motion_detection"
+                                        name="has_motion_detection" {% if camera.has_motion_detection %}checked{% endif
+                                        %}>
+                                    <label class="form-check-label" for="has_motion_detection">
+                                        <i class="bi bi-person-walking"></i> كشف حركة
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_face_recognition"
+                                        name="has_face_recognition" {% if camera.has_face_recognition %}checked{% endif
+                                        %}>
+                                    <label class="form-check-label" for="has_face_recognition">
+                                        <i class="bi bi-person-bounding-box"></i> تعرف وجوه
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_audio" name="has_audio" {%
+                                        if camera.has_audio %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_audio">
+                                        <i class="bi bi-volume-up"></i> صوت
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_night_vision"
+                                        name="has_night_vision" {% if camera.has_night_vision %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_night_vision">
+                                        <i class="bi bi-moon"></i> رؤية ليلية
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="alert_enabled"
+                                        name="alert_enabled" {% if camera.alert_enabled %}checked{% endif %}>
+                                    <label class="form-check-label" for="alert_enabled">
+                                        <i class="bi bi-bell"></i> تفعيل التنبيهات
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="is_recording"
+                                        name="is_recording" {% if camera.is_recording %}checked{% endif %}>
+                                    <label class="form-check-label" for="is_recording">
+                                        <i class="bi bi-record-circle"></i> التسجيل المستمر
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="health_status"
+                                        name="health_status" {% if camera.health_status=='healthy' %}checked{% endif %}>
+                                    <label class="form-check-label" for="health_status">
+                                        <i class="bi bi-check-circle"></i> حالة صحية جيدة
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="status" class="form-label">الحالة *</label>
+                            <select class="form-select" id="status" name="status" required>
+                                <option value="active" {% if camera.status=='active' %}selected{% endif %}>نشطة</option>
+                                <option value="inactive" {% if camera.status=='inactive' %}selected{% endif %}>معطلة
+                                </option>
+                                <option value="maintenance" {% if camera.status=='maintenance' %}selected{% endif %}>
+                                    صيانة</option>
+                                <option value="offline" {% if camera.status=='offline' %}selected{% endif %}>غير متصلة
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="last_maintenance" class="form-label">تاريخ آخر صيانة</label>
+                            <input type="date" class="form-control" id="last_maintenance" name="last_maintenance"
+                                value="{% if camera.last_maintenance %}{{ camera.last_maintenance.strftime('%Y-%m-%d') }}{% endif %}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="maintenance_notes" class="form-label">ملاحظات الصيانة</label>
+                        <textarea class="form-control" id="maintenance_notes" name="maintenance_notes"
+                            rows="2">{{ camera.maintenance_notes }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">الوصف</label>
+                        <textarea class="form-control" id="description" name="description"
+                            rows="3">{{ camera.description }}</textarea>
+                    </div>
+
+                    <!-- معلومات النظام -->
+                    <div class="card border-info mt-4">
+                        <div class="card-header bg-info text-white">
+                            <i class="bi bi-info-circle"></i> معلومات النظام
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>تاريخ الإنشاء:</strong> {{ camera.created_at.strftime('%Y-%m-%d %H:%M')
+                                        }}</p>
+                                    <p><strong>آخر تحديث:</strong> {{ camera.updated_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>معرف الكاميرا:</strong> {{ camera.camera_id }}</p>
+                                    <p><strong>آخر اتصال:</strong> {% if camera.last_online %}{{
+                                        camera.last_online.strftime('%Y-%m-%d %H:%M') }}{% else %}لم يتصل{% endif %}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> حفظ التغييرات
+                        </button>
+                        <a href="{{ url_for('surveillance.view_camera', camera_id=camera.id) }}"
+                            class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- معاينة الكاميرا -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-camera-video"></i> معاينة الكاميرا
+            </div>
+            <div class="card-body text-center">
+                <div class="camera-preview mb-3"
+                    style="height: 150px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                    <div class="text-center">
+                        <i class="bi bi-camera-video" style="font-size: 2rem; color: #6c757d;"></i>
+                        <p class="mb-0 mt-2 text-muted small">{{ camera.location }}</p>
+                        <span class="badge
+                            {% if camera.status == 'active' %}bg-success
+                            {% elif camera.status == 'offline' %}bg-danger
+                            {% else %}bg-warning{% endif %}">
+                            {% if camera.status == 'active' %}متصلة
+                            {% elif camera.status == 'offline' %}غير متصلة
+                            {% else %}في الصيانة{% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                {% if camera.status == 'active' %}
+                <a href="{{ url_for('surveillance.live_feed', camera_id=camera.id) }}" class="btn btn-success btn-sm">
+                    <i class="bi bi-play-circle"></i> عرض البث المباشر
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- إحصائيات الكاميرا -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> إحصائيات الكاميرا
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-primary">0</div>
+                        <small class="text-muted">ساعات العمل</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h4 text-success">0</div>
+                        <small class="text-muted">التنبيهات</small>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">معدل الاتصال:</small>
+                    <div class="progress mt-1" style="height: 8px;">
+                        <div class="progress-bar
+                            {% if camera.status == 'active' %}bg-success
+                            {% elif camera.status == 'offline' %}bg-danger
+                            {% else %}bg-warning{% endif %}"
+                            style="width: {% if camera.status == 'active' %}90{% elif camera.status == 'offline' %}20{% else %}50{% endif %}%">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">الحالة الصحية:</small>
+                    <p class="mb-1">
+                        {% if camera.health_status == 'healthy' %}
+                        <span class="badge bg-success">ممتازة</span>
+                        {% elif camera.health_status == 'warning' %}
+                        <span class="badge bg-warning">تحتاج مراقبة</span>
+                        {% else %}
+                        <span class="badge bg-danger">تحتاج صيانة</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- إجراءات سريعة -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> إجراءات سريعة
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('surveillance.live_feed', camera_id=camera.id) }}" class="btn btn-success">
+                        <i class="bi bi-play-circle"></i> البث المباشر
+                    </a>
+                    <a href="{{ url_for('surveillance.view_camera', camera_id=camera.id) }}" class="btn btn-info">
+                        <i class="bi bi-eye"></i> عرض التفاصيل
+                    </a>
+                    {% if current_user.is_admin() %}
+                    <button type="button" class="btn btn-danger"
+                        onclick="deleteCamera({{ camera.id }}, '{{ camera.camera_name }}')">
+                        <i class="bi bi-trash"></i> حذف الكاميرا
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+{% if current_user.is_admin() %}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-trash"></i> حذف الكاميرا</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>هل أنت متأكد من رغبتك في حذف الكاميرا <strong id="deleteCameraName"></strong>؟</p>
+                <div class="alert alert-warning">
+                    <small>تحذير: هذا الإجراء لا يمكن التراجع عنه وسيؤدي إلى حذف جميع سجلات الكاميرا.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <form id="deleteForm" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">حذف</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% block extra_js %}
+<script>
+    function deleteCamera(cameraId, cameraName) {
+        document.getElementById('deleteCameraName').textContent = cameraName;
+        document.getElementById('deleteForm').action = `/surveillance/delete/${cameraId}`;
+
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    }
+
+    // التحقق من صحة البيانات
+    document.querySelector('form').addEventListener('submit', function (e) {
+        const cameraId = document.getElementById('camera_id').value;
+        const cameraName = document.getElementById('camera_name').value;
+        const location = document.getElementById('location').value;
+        const ipAddress = document.getElementById('ip_address').value;
+        const rtspUrl = document.getElementById('rtsp_url').value;
+
+        if (!cameraId || !cameraName || !location || !ipAddress || !rtspUrl) {
+            e.preventDefault();
+            alert('يرجى ملء جميع الحقول المطلوبة (التي تحتوي على علامة *)');
+            return;
+        }
+
+        // التحقق من صحة معرف الكاميرا
+        if (!/^[A-Z0-9_]+$/.test(cameraId)) {
+            e.preventDefault();
+            alert('معرف الكاميرا يجب أن يحتوي على حروف كبيرة وأرقام وشرطة سفلية فقط');
+            return;
+        }
+
+        // التحقق من صحة عنوان IP إذا تم إدخاله
+        if (ipAddress) {
+            const ipRegex = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+            if (!ipRegex.test(ipAddress)) {
+                e.preventDefault();
+                alert('عنوان IP غير صحيح');
+                return;
+            }
+        }
+    });
+
+    // تحديث معاينة الكاميرا عند تغيير الحالة
+    document.getElementById('status').addEventListener('change', function () {
+        const status = this.value;
+        const preview = document.querySelector('.camera-preview');
+
+        // إزالة جميع classes الحالية
+        preview.className = preview.className.replace(/bg-\w+/g, '');
+
+        // إضافة class جديد حسب الحالة
+        if (status === 'active') {
+            preview.classList.add('bg-success');
+        } else if (status === 'offline') {
+            preview.classList.add('bg-danger');
+        } else {
+            preview.classList.add('bg-warning');
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}

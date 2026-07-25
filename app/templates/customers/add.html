@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block page_title %}إضافة عميل جديد{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-person-plus"></i> إضافة عميل جديد</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                معلومات العميل
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {{ form.hidden_tag() }}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.first_name.label(class="form-label") }}
+                            {{ form.first_name(class="form-control " + ("is-invalid" if form.first_name.errors else ""))
+                            }}
+                            {% for error in form.first_name.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            {{ form.last_name.label(class="form-label") }}
+                            {{ form.last_name(class="form-control " + ("is-invalid" if form.last_name.errors else ""))
+                            }}
+                            {% for error in form.last_name.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.phone.label(class="form-label") }}
+                            {{ form.phone(class="form-control " + ("is-invalid" if form.phone.errors else "")) }}
+                            {% for error in form.phone.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                            <small class="form-text text-muted">مثال: 771234567</small>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            {{ form.national_id.label(class="form-label") }}
+                            {{ form.national_id(class="form-control " + ("is-invalid" if form.national_id.errors else
+                            "")) }}
+                            {% for error in form.national_id.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.email.label(class="form-label") }}
+                            {{ form.email(class="form-control " + ("is-invalid" if form.email.errors else "")) }}
+                            {% for error in form.email.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            {{ form.nationality.label(class="form-label") }}
+                            {{ form.nationality(class="form-control") }}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.address.label(class="form-label") }}
+                        {{ form.address(class="form-control", rows=3) }}
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        {{ form.submit(class="btn btn-success") }}
+                        <a href="{{ url_for('customers.list_customers') }}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- دليل إضافة العميل -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> دليل إضافة العميل
+            </div>
+            <div class="card-body">
+                <h6>الحقول المطلوبة:</h6>
+                <ul class="small mb-3">
+                    <li><strong>الاسم الكامل:</strong> الاسم بالكامل</li>
+                    <li><strong>رقم الهاتف:</strong> رقم صحيح للاتصال</li>
+                    <li><strong>رقم البطاقة:</strong> رقم البطاقة الشخصية</li>
+                </ul>
+
+                <h6>أنواع العملاء:</h6>
+                <ul class="small mb-3">
+                    <li><strong>عادي:</strong> العملاء العاديين</li>
+                    <li><strong>VIP:</strong> العملاء المميزين</li>
+                    <li><strong>شركات:</strong> العملاء من الشركات</li>
+                    <li><strong>حكومي:</strong> العملاء الحكوميين</li>
+                </ul>
+
+                <div class="alert alert-info">
+                    <small>
+                        <i class="bi bi-lightbulb"></i>
+                        <strong>نصيحة:</strong> كلما زادت المعلومات كلما كان التواصل أفضل مع العميل.
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- إحصائيات سريعة -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> إحصائيات العملاء
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-12 mb-3">
+                        <div class="h4 text-primary">{{ customers|length }}</div>
+                        <small class="text-muted">إجمالي العملاء</small>
+                    </div>
+                </div>
+
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h5 text-warning">{{ customers|selectattr('customer_type', 'equalto',
+                            'vip')|list|length }}</div>
+                        <small class="text-muted">VIP</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h5 text-info">{{ customers|selectattr('customer_type', 'equalto',
+                            'corporate')|list|length }}</div>
+                        <small class="text-muted">شركات</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const phoneInput = document.getElementById('phone');
+    const nationalIdInput = document.getElementById('national_id');
+
+    // Phone Validation (Yemeni Format)
+    phoneInput.addEventListener('input', function() {
+        let val = this.value.trim();
+        // Remove spaces
+        val = val.replace(/\s/g, '');
+        
+        const mobileRegex = /^(70|71|73|77|78)\d{7}$/;
+        const landlineRegex = /^01\d{6}$/;
+
+        if (val === '') {
+            this.classList.remove('is-invalid', 'is-valid');
+        } else if (mobileRegex.test(val) || landlineRegex.test(val)) {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        } else {
+            this.classList.remove('is-valid');
+            this.classList.add('is-invalid');
+        }
+    });
+
+    // National ID Validation
+    nationalIdInput.addEventListener('input', function() {
+        const val = this.value.trim();
+        if (val.length >= 10 && val.length <= 12 && /^\d+$/.test(val)) {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        } else {
+            this.classList.remove('is-valid');
+            this.classList.add('is-invalid');
+        }
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block standalone_content %}
+<style>
+    body {
+        background: linear-gradient(135deg, #1a1a2e, #16213e);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+    }
+
+    .login-container {
+        width: 100%;
+        max-width: 450px;
+        padding: 20px;
+    }
+
+    .login-card {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    }
+
+    .login-header {
+        text-align: center;
+        margin-bottom: 35px;
+    }
+
+    .login-header i {
+        font-size: 4rem;
+        color: var(--accent-color);
+        margin-bottom: 15px;
+    }
+
+    .login-header h2 {
+        color: var(--primary-color);
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .login-header p {
+        color: #777;
+        font-size: 0.95rem;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        font-weight: 600;
+        color: var(--primary-color);
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .form-control {
+        border: 2px solid #e1e1e1;
+        padding: 12px 15px;
+        font-size: 1rem;
+    }
+
+    .form-control:focus {
+        border-color: var(--accent-color);
+        box-shadow: 0 0 0 0.2rem rgba(197, 160, 89, 0.15);
+    }
+
+    .btn-login {
+        width: 100%;
+        background: var(--accent-color);
+        border: none;
+        padding: 14px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        border-radius: 10px;
+        color: white;
+        margin-top: 10px;
+        transition: all 0.3s;
+    }
+
+    .btn-login:hover {
+        background: #a88849;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(197, 160, 89, 0.3);
+    }
+
+    .form-check {
+        margin: 15px 0;
+    }
+
+    .form-check-label {
+        color: #666;
+    }
+</style>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <i class="bi bi-building"></i>
+            <h2>نظام إدارة الفنادق</h2>
+            <p>قم بتسجيل الدخول للوصول إلى لوحة التحكم</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="username">
+                    <i class="bi bi-person"></i> اسم المستخدم
+                </label>
+                <input type="text" class="form-control" id="username" name="username" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password">
+                    <i class="bi bi-lock"></i> كلمة المرور
+                </label>
+                <input type="password" class="form-control" id="password" name="password" required>
+            </div>
+
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="remember" name="remember">
+                <label class="form-check-label" for="remember">
+                    تذكرني
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-login">
+                <i class="bi bi-box-arrow-in-left"></i> تسجيل الدخول
+            </button>
+        </form>
+
+        <div class="text-center mt-4">
+            <small class="text-muted">
+                نظام إدارة الفنادق الفاخر v1.0
+            </small>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

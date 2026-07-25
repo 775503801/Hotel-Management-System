@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block page_title %}Security Operations Center (SOC) - مركز العمليات الأمنية{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --soc-bg: #0b0e14;
+        --soc-card: #151921;
+        --soc-accent: #00ff9d;
+        --soc-danger: #ff4d4d;
+        --soc-text: #e0e0e0;
+    }
+
+    .soc-container {
+        color: var(--soc-text);
+        font-family: 'Outfit', sans-serif;
+    }
+
+    .stat-card {
+        background: var(--soc-card);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        padding: 1.5rem;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--soc-accent);
+        box-shadow: 0 10px 30px rgba(0, 255, 157, 0.1);
+    }
+
+    .stat-card::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 100px;
+        height: 100px;
+        background: linear-gradient(135deg, transparent 50%, rgba(0, 255, 157, 0.05) 50%);
+        border-radius: 0 0 0 100%;
+    }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--soc-accent);
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-size: 0.8rem;
+        color: #888;
+    }
+
+    .soc-table {
+        background: var(--soc-card);
+        border-radius: 12px;
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+    }
+
+    .soc-table th {
+        background: rgba(255, 255, 255, 0.02);
+        padding: 1rem;
+        text-align: right;
+        font-weight: 600;
+        color: var(--soc-accent);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .soc-table td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .badge-alert {
+        background: rgba(255, 77, 77, 0.1);
+        color: var(--soc-danger);
+        border: 1px solid var(--soc-danger);
+    }
+
+    .badge-success-soc {
+        background: rgba(0, 255, 157, 0.1);
+        color: var(--soc-accent);
+        border: 1px solid var(--soc-accent);
+    }
+
+    .live-indicator {
+        width: 10px;
+        height: 10px;
+        background: var(--soc-accent);
+        border-radius: 50%;
+        display: inline-block;
+        margin-left: 10px;
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+        0% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(0, 255, 157, 0.7);
+        }
+
+        70% {
+            transform: scale(1);
+            box-shadow: 0 0 0 10px rgba(0, 255, 157, 0);
+        }
+
+        100% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(0, 255, 157, 0);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="soc-container">
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0"><span class="live-indicator"></span> SOC Dashboard</h1>
+            <p class="text-muted small">نظام المراقبة الأمنية الموحد - آخر تحديث: {{ now.strftime('%H:%M:%S') }}</p>
+        </div>
+        <div>
+            <form action="{{ url_for('monitoring.run_scan') }}" method="POST" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">
+                    <i class="bi bi-shield-lock"></i> كشف محاولة التلاعب (FIM)
+                </button>
+            </form>
+            <form action="{{ url_for('monitoring.monitor_bookings') }}" method="POST" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-warning btn-sm">
+                    <i class="bi bi-alarm"></i> فحص مواعيد الخروج
+                </button>
+            </form>
+            <a href="{{ url_for('monitoring.export_audit') }}" class="btn btn-outline-info btn-sm">
+                <i class="bi bi-download"></i> تصدير سجل التدقيق (CSV)
+            </a>
+            <button class="btn btn-outline-success btn-sm" onclick="location.reload()">
+                <i class="bi bi-arrow-clockwise"></i> تحديث اللحظي
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Security Trends Chart -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card bg-soc-card p-4">
+                <h5 class="mb-4 text-accent"><i class="bi bi-graph-up"></i> تحليل التهديدات والعمليات الحساسة (7 أيام)
+                </h5>
+                <div style="height: 300px;">
+                    <canvas id="securityTrendsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.occupancy_rate }}%</div>
+                <div class="stat-label">معدل الإشغال الحالي</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.recent_bookings_24h }}</div>
+                <div class="stat-label">حجوزات آخر 24 ساعة</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.available_rooms }}</div>
+                <div class="stat-label">الغرف المتاحة</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value" style="color: var(--soc-danger);">{{ security_events|length }}</div>
+                <div class="stat-label">تنبيهات أمنية (12س)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Security Events -->
+        <div class="col-lg-6">
+            <div class="card bg-soc-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-danger"><i class="bi bi-shield-slash"></i> التهديدات المحتملة الفاشلة</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="soc-table">
+                            <thead>
+                                <tr>
+                                    <th>الوقت</th>
+                                    <th>IP</th>
+                                    <th>الإجراء</th>
+                                    <th>السبب</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for event in security_events %}
+                                <tr>
+                                    <td>{{ event.created_at.strftime('%H:%M:%S') }}</td>
+                                    <td><code>{{ event.ip_address }}</code></td>
+                                    <td>{{ event.action }}</td>
+                                    <td><span class="badge badge-alert">{{ event.description or 'فشل دخول' }}</span>
+                                    </td>
+                                </tr>
+
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">لا توجد تهديدات مسجلة حالياً
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Critical Actions -->
+        <div class="col-lg-6">
+            <div class="card bg-soc-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-success"><i class="bi bi-journal-check"></i> العمليات النظامية الحساسة</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="soc-table">
+                            <thead>
+                                <tr>
+                                    <th>الوقت</th>
+                                    <th>المستخدم</th>
+                                    <th>الإجراء</th>
+                                    <th>الهدف</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for action in critical_actions %}
+                                <tr>
+                                    <td>{{ action.created_at.strftime('%H:%M') }}</td>
+                                    <td>{{ action.username or 'System' }}</td>
+                                    <td><span class="badge badge-success-soc">{{ action.action }}</span></td>
+                                    <td>{{ action.target_name or action.action_type }}</td>
+                                </tr>
+
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">لا توجد عمليات حساسة مسجلة</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const ctx = document.getElementById('securityTrendsChart').getContext('2d');
+
+        const trendsData = {{ trends|tojson }};
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: trendsData.labels,
+            datasets: [
+                {
+                    label: 'محاولات دخول فاشلة',
+                    data: trendsData.failed_logins,
+                    borderColor: '#ff4d4d',
+                    backgroundColor: 'rgba(255, 77, 77, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'عمليات حساسة (حذف/تعديل)',
+                    data: trendsData.critical_actions,
+                    borderColor: '#00ff9d',
+                    backgroundColor: 'rgba(0, 255, 157, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#e0e0e0',
+                        font: { family: 'Outfit' }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: '#888', stepSize: 1 },
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                },
+                x: {
+                    ticks: { color: '#888' },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+    });
+</script>
+{% endblock %}
+{% endblock %}

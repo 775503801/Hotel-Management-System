@@ -1,0 +1,423 @@
+{% extends "base.html" %}
+
+{% block page_title %}تفاصيل الحجز - {{ booking.booking_number }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-eye"></i> تفاصيل الحجز</h1>
+        <p class="text-muted">رقم الحجز: <strong>{{ booking.booking_number }}</strong></p>
+    </div>
+    <div>
+        <a href="{{ url_for('bookings.list_bookings') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للقائمة
+        </a>
+        {% if current_user.can_manage_bookings() %}
+        <a href="{{ url_for('payments.add_payment', booking_id=booking.id) }}" class="btn btn-success">
+            <i class="bi bi-cash"></i> إضافة دفعة
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <!-- معلومات الحجز الأساسية -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> معلومات الحجز
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>بيانات العميل</h6>
+                        <p><strong>الاسم:</strong> {{ booking.customer.full_name }}</p>
+                        <p><strong>الهاتف:</strong> {{ booking.customer.phone }}</p>
+                        <p><strong>البريد الإلكتروني:</strong> {{ booking.customer.email or 'غير محدد' }}</p>
+                        <p><strong>رقم البطاقة:</strong> {{ booking.customer.id_card_number }}</p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6>تفاصيل الغرف</h6>
+                        {% if booking.booked_rooms.count() > 0 %}
+                            <ul class="list-unstyled">
+                            {% for br in booking.booked_rooms %}
+                                <li class="mb-2">
+                                    <strong>الغرفة {{ br.room.room_number }}</strong>
+                                    <span class="text-muted">({{ br.room.get_room_type_display() }})</span>
+                                    <br>
+                                    <small>السعر: {{ br.price_per_night }} ريال/ليلة</small>
+                                </li>
+                            {% endfor %}
+                            </ul>
+                        {% elif booking.room %}
+                            <p><strong>رقم الغرفة:</strong> {{ booking.room.room_number }}</p>
+                            <p><strong>نوع الغرفة:</strong> {{ booking.room.get_room_type_display() }}</p>
+                            <p><strong>الطابق:</strong> {{ booking.room.floor or 'غير محدد' }}</p>
+                            <p><strong>السعر لليلة:</strong> {{ booking.room.price_per_night }} ريال</p>
+                        {% else %}
+                             <p class="text-warning">لا توجد غرف محددة</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <hr>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>تواريخ الحجز</h6>
+                        <p><strong>تاريخ الدخول:</strong> {{ booking.check_in_date.strftime('%Y-%m-%d %H:%M') }}</p>
+                        <p><strong>تاريخ الخروج:</strong> {{ booking.check_out_date.strftime('%Y-%m-%d %H:%M') }}</p>
+                        <p><strong>عدد الليالي:</strong> {{ booking.number_of_nights }}</p>
+                        <p><strong>مصدر الحجز:</strong> {{ booking.get_booking_source_display() }}</p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6>معلومات النزلاء</h6>
+                        <p><strong>إجمالي النزلاء:</strong> {{ booking.number_of_guests }}</p>
+                        <p><strong>عدد البالغين:</strong> {{ booking.number_of_adults }}</p>
+                        <p><strong>عدد الأطفال:</strong> {{ booking.number_of_children }}</p>
+                        <p><strong>حالة الحجز:</strong>
+                            {% if booking.status == 'confirmed' %}
+                            <span class="badge bg-success">مؤكد</span>
+                            {% elif booking.status == 'pending' %}
+                            <span class="badge bg-warning text-dark">معلق بانتظار الدفع</span>
+                            {% elif booking.status == 'checked_in' %}
+                            <span class="badge bg-success">مسجل دخول</span>
+                            {% elif booking.status == 'checked_out' %}
+                            <span class="badge bg-info">مسجل خروج</span>
+                            {% elif booking.status == 'completed' %}
+                            <span class="badge bg-secondary">مكتمل</span>
+                            {% elif booking.status == 'cancelled' %}
+                            <span class="badge bg-danger">ملغي</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                {% if booking.special_requests %}
+                <hr>
+                <h6>الطلبات الخاصة</h6>
+                <p>{{ booking.special_requests }}</p>
+                {% endif %}
+
+                {% if booking.notes %}
+                <hr>
+                <h6>الملاحظات</h6>
+                <p>{{ booking.notes }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- المدفوعات -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-cash-stack"></i> المدفوعات والفواتير
+            </div>
+            <div class="card-body">
+                {% if payments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>رقم الفاتورة</th>
+                                <th>المبلغ</th>
+                                <th>طريقة الدفع</th>
+                                <th>التاريخ</th>
+                                <th>الحالة</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payments %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('payments.view_payment', payment_id=payment.id) }}">
+                                        {{ payment.invoice_number }}
+                                    </a>
+                                </td>
+                                <td>{{ payment.amount }} ريال</td>
+                                <td>{{ payment.get_payment_method_display() }}</td>
+                                <td>{{ payment.payment_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    {% if payment.status == 'completed' %}
+                                    <span class="badge bg-success">مكتمل</span>
+                                    {% elif payment.status == 'pending' %}
+                                    <span class="badge bg-warning">معلق</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">فشل</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('payments.invoice', payment_id=payment.id) }}"
+                                        class="btn btn-sm btn-info" target="_blank">
+                                        <i class="bi bi-printer"></i> الفاتورة
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-cash" style="font-size: 2rem; color: #ccc;"></i>
+                    <p class="text-muted mt-2">لا توجد مدفوعات لهذا الحجز</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- طلبات الخدمات -->
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-bell"></i> طلبات الخدمات الإضافية (المطعم، المغسلة، إلخ)
+            </div>
+            <div class="card-body">
+                {% if booking.service_requests %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>الخدمة</th>
+                                <th>السعر</th>
+                                <th>التاريخ</th>
+                                <th>الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in booking.service_requests %}
+                            <tr>
+                                <td>{{ req.service_name }}</td>
+                                <td>{{ req.price }} ريال</td>
+                                <td>{{ req.order_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    {% if req.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark">معلق</span>
+                                    {% elif req.status == 'preparing' %}
+                                    <span class="badge bg-primary">قيد التحضير</span>
+                                    {% elif req.status == 'delivered' %}
+                                    <span class="badge bg-success">مكتمل</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">ملغي</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <p class="text-muted mb-0">لا توجد طلبات تدبير منزلي أو مطعم لهذا الحجز</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- الملخص والإجراءات -->
+    <div class="col-md-4">
+        <!-- ملخص الماليات -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-calculator"></i> الملخص المالي
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">المبلغ الفرعي</small>
+                        <p class="h6 mb-0">{{ "%.2f"|format(booking.subtotal) }} ريال</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">الضريبة (15%)</small>
+                        <p class="h6 mb-0">{{ "%.2f"|format(booking.tax_amount) }} ريال</p>
+                    </div>
+                </div>
+                {% if booking.discount_amount > 0 %}
+                <div class="row mt-2">
+                    <div class="col-6">
+                        <small class="text-muted">الخصم</small>
+                        <p class="h6 mb-0 text-danger">-{{ "%.2f"|format(booking.discount_amount) }} ريال</p>
+                    </div>
+                </div>
+                {% endif %}
+                <hr>
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">المبلغ الإجمالي</small>
+                        <p class="h5 mb-0 text-primary">{{ "%.2f"|format(booking.total_price) }} ريال</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">المبلغ المدفوع</small>
+                        <p class="h5 mb-0 text-success">{{ "%.2f"|format(booking.amount_paid) }} ريال</p>
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-12">
+                        <small class="text-muted">المبلغ المستحق</small>
+                        <p class="h5 mb-0 {% if booking.amount_due > 0 %}text-danger{% else %}text-success{% endif %}">
+                            {{ "%.2f"|format(booking.amount_due) }} ريال
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- الإجراءات -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> الإجراءات
+            </div>
+            <div class="card-body">
+                {% if current_user.can_manage_bookings() %}
+                {% if booking.status == 'confirmed' %}
+                <form method="POST" action="{{ url_for('bookings.check_in', booking_id=booking.id) }}" class="mb-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-success w-100"
+                        onclick="return confirm('هل أنت متأكد من تسجيل دخول هذا الحجز؟')">
+                        <i class="bi bi-box-arrow-in-right"></i> تسجيل الدخول
+                    </button>
+                </form>
+                {% elif booking.status == 'checked_in' %}
+                <form method="POST" action="{{ url_for('bookings.check_out', booking_id=booking.id) }}" class="mb-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-warning w-100"
+                        onclick="return confirm('هل أنت متأكد من تسجيل خروج هذا الحجز؟')">
+                        <i class="bi bi-box-arrow-left"></i> تسجيل الخروج
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if booking.status in ['confirmed', 'checked_in'] %}
+                <form method="POST" action="{{ url_for('bookings.cancel_booking', booking_id=booking.id) }}"
+                    class="mb-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <input type="text" class="form-control form-control-sm" name="reason"
+                            placeholder="سبب الإلغاء (اختياري)">
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100"
+                        onclick="return confirm('هل أنت متأكد من إلغاء هذا الحجز؟')">
+                        <i class="bi bi-x-circle"></i> إلغاء الحجز
+                    </button>
+                </form>
+                {% endif %}
+                {% endif %}
+
+                <hr>
+
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('bookings.list_bookings') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> العودة للقائمة
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- الدخول الذكي (Smart Entry) -->
+        {% if current_user.has_permission('view_smart_entry') and booking.status in ['confirmed', 'checked_in'] %}
+        <div class="card mb-4 border-primary shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-key"></i> نظام الدخول الذكي
+            </div>
+            <div class="card-body">
+                {% set active_code = booking.access_codes|selectattr('is_active', 'equalto', True)|first %}
+
+                <div id="smart-entry-status">
+                    {% if active_code %}
+                    <div class="text-center">
+                        <small class="text-muted d-block mb-1">رمز الدخول الحالي (PIN):</small>
+                        <div class="h2 fw-bold text-primary mb-3" style="letter-spacing: 5px;">{{ active_code.pin_code
+                            }}</div>
+
+                        <div class="alert alert-info py-2 small">
+                            <i class="bi bi-info-circle"></i>
+                            صالح حتى: {{ active_code.valid_until.strftime('%Y-%m-%d %H:%M') }}
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('smart_entry.view_code', code_id=active_code.id) }}"
+                                class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> تفاصيل الرمز والـ QR
+                            </a>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-2">
+                        <p class="small text-muted mb-3">لا يوجد رمز دخول نشط لهذا الحجز حالياً.</p>
+                        {% if current_user.has_permission('manage_smart_entry') %}
+                        <button id="btn-generate-code" class="btn btn-primary w-100">
+                            <i class="bi bi-magic"></i> توليد رمز دخول (PIN)
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- معلومات إضافية -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> معلومات النظام
+            </div>
+            <div class="card-body">
+                <p><strong>تاريخ الإنشاء:</strong><br>{{ booking.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                {% if booking.actual_check_in %}
+                <p><strong>تاريخ الدخول الفعلي:</strong><br>{{ booking.actual_check_in.strftime('%Y-%m-%d %H:%M') }}</p>
+                {% endif %}
+                {% if booking.actual_check_out %}
+                <p><strong>تاريخ الخروج الفعلي:</strong><br>{{ booking.actual_check_out.strftime('%Y-%m-%d %H:%M') }}
+                </p>
+                {% endif %}
+                {% if booking.created_by %}
+                <p><strong>أُنشئ بواسطة:</strong><br>{{ booking.created_by.full_name }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const btnGenerate = document.getElementById('btn-generate-code');
+        if (btnGenerate) {
+            btnGenerate.addEventListener('click', function () {
+                if (!confirm('هل تريد توليد رمز دخول ذكي جديد لهذا الحجز؟')) return;
+
+                btnGenerate.disabled = true;
+                btnGenerate.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> جاري التوليد...';
+
+                fetch("{{ url_for('smart_entry.generate_code', booking_id=booking.id) }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token() if csrf_token else "" }}'
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // تحديث الواجهة أو إعادة التحميل
+                            location.reload();
+                        } else {
+                            alert('خطأ: ' + data.error);
+                            btnGenerate.disabled = false;
+                            btnGenerate.innerHTML = '<i class="bi bi-magic"></i> توليد رمز دخول (PIN)';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('حدث خطأ أثناء الاتصال بالخادم');
+                        btnGenerate.disabled = false;
+                        btnGenerate.innerHTML = '<i class="bi bi-magic"></i> توليد رمز دخول (PIN)';
+                    });
+            });
+        }
+    });
+</script>
+{% endblock %}

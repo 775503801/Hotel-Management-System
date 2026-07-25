@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+
+{% block page_title %}إضافة غرفة جديدة{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-house-add"></i> إضافة غرفة جديدة</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                معلومات الغرفة
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="room_number" class="form-label">رقم الغرفة *</label>
+                            <input type="text" class="form-control" id="room_number" name="room_number" required>
+                            <small class="form-text text-muted">مثال: 101, 205, VIP001</small>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="room_type" class="form-label">نوع الغرفة *</label>
+                            <select class="form-select" id="room_type" name="room_type" required>
+                                <option value="">اختر النوع</option>
+                                <option value="single">غرفة فردية</option>
+                                <option value="double">غرفة مزدوجة</option>
+                                <option value="suite">جناح</option>
+                                <option value="presidential">جناح رئاسي</option>
+                                <option value="penthouse">بنتهاوس</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="floor" class="form-label">الطابق *</label>
+                            <input type="number" class="form-control" id="floor" name="floor"
+                                   min="0" max="50" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="max_guests" class="form-label">السعة (أشخاص)</label>
+                            <input type="number" class="form-control" id="max_guests" name="max_guests"
+                                   min="1" max="10" value="2">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="price_per_night" class="form-label">السعر الأساسي (ريال) *</label>
+                            <input type="number" class="form-control" id="price_per_night" name="price_per_night"
+                                   min="0" step="0.01" required>
+                        </div>
+
+                    </div>
+
+                    <!-- المرافق -->
+                    <div class="mb-3">
+                        <label class="form-label">المرافق والخدمات</label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_balcony" name="has_balcony">
+                                    <label class="form-check-label" for="has_balcony">
+                                        <i class="bi bi-house"></i> شرفة
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_kitchen" name="has_kitchen">
+                                    <label class="form-check-label" for="has_kitchen">
+                                        <i class="bi bi-cup-hot"></i> مطبخ
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_minibar" name="has_minibar">
+                                    <label class="form-check-label" for="has_minibar">
+                                        <i class="bi bi-cup-straw"></i> ميني بار
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_safe" name="has_safe">
+                                    <label class="form-check-label" for="has_safe">
+                                        <i class="bi bi-shield-lock"></i> خزنة أمان
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_jacuzzi" name="has_jacuzzi">
+                                    <label class="form-check-label" for="has_jacuzzi">
+                                        <i class="bi bi-droplet"></i> جاكوزي
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_tv" name="has_tv" checked>
+                                    <label class="form-check-label" for="has_tv">
+                                        <i class="bi bi-tv"></i> تلفزيون
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_wifi" name="has_wifi" checked>
+                                    <label class="form-check-label" for="has_wifi">
+                                        <i class="bi bi-wifi"></i> واي فاي
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_ac" name="has_ac" checked>
+                                    <label class="form-check-label" for="has_ac">
+                                        <i class="bi bi-snow"></i> تكييف
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="has_sea_view" name="has_sea_view">
+                                    <label class="form-check-label" for="has_sea_view">
+                                        <i class="bi bi-water"></i> إطلالة بحرية
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="is_accessible" name="is_accessible">
+                                    <label class="form-check-label" for="is_accessible">
+                                        <i class="bi bi-person-wheelchair"></i> مناسب لذوي الاحتياجات الخاصة
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">وصف الغرفة</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"
+                                  placeholder="وصف تفصيلي للغرفة ومرافقها..."></textarea>
+                    </div>
+
+                    <!-- ملخص الإعدادات -->
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle"></i> ملخص الإعدادات</h6>
+                        <div id="settingsSummary">
+                            <p class="mb-1"><strong>رقم الغرفة:</strong> <span id="summaryNumber">-</span></p>
+                            <p class="mb-1"><strong>النوع:</strong> <span id="summaryType">-</span></p>
+                            <p class="mb-1"><strong>السعر:</strong> <span id="summaryPrice">-</span></p>
+                            <p class="mb-1"><strong>المرافق:</strong> <span id="summaryAmenities">-</span></p>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> إضافة الغرفة
+                        </button>
+                        <a href="{{ url_for('rooms.list_rooms') }}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- دليل إضافة الغرفة -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-question-circle"></i> دليل إضافة الغرفة
+            </div>
+            <div class="card-body">
+                <h6>أنواع الغرف:</h6>
+                <ul class="small mb-3">
+                    <li><strong>فردية:</strong> لغرفة واحدة</li>
+                    <li><strong>مزدوجة:</strong> لغرفتين أو أكثر</li>
+                    <li><strong>جناح:</strong> غرف فاخرة مع صالة</li>
+                    <li><strong>رئاسي:</strong> أعلى مستوى من الفخامة</li>
+                    <li><strong>بنتهاوس:</strong> شقق فاخرة</li>
+                </ul>
+
+                <h6>المرافق الأساسية:</h6>
+                <ul class="small mb-3">
+                    <li>تلفزيون</li>
+                    <li>واي فاي</li>
+                    <li>تكييف</li>
+                    <li>خزنة أمان</li>
+                </ul>
+
+                <div class="alert alert-info">
+                    <small>
+                        <i class="bi bi-lightbulb"></i>
+                        <strong>نصيحة:</strong> كلما زادت التفاصيل زادت دقة البحث والحجز.
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- إحصائيات الغرف -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> إحصائيات الغرف
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-12 mb-3">
+                        <div class="h4 text-primary">{{ rooms|length }}</div>
+                        <small class="text-muted">إجمالي الغرف</small>
+                    </div>
+                </div>
+
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h5 text-success">{{ rooms|selectattr('status', 'equalto', 'available')|list|length }}</div>
+                        <small class="text-muted">متاحة</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h5 text-warning">{{ rooms|selectattr('status', 'equalto', 'occupied')|list|length }}</div>
+                        <small class="text-muted">مشغولة</small>
+                    </div>
+                </div>
+
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="h5 text-info">{{ rooms|selectattr('room_type', 'equalto', 'suite')|list|length }}</div>
+                        <small class="text-muted">أجنحة</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="h5 text-primary">{{ rooms|selectattr('room_type', 'equalto', 'presidential')|list|length }}</div>
+                        <small class="text-muted">رئاسية</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// تحديث ملخص الإعدادات
+function updateSettingsSummary() {
+    const number = document.getElementById('room_number').value || '-';
+    const type = document.getElementById('room_type').options[document.getElementById('room_type').selectedIndex].text || '-';
+    const price = document.getElementById('price_per_night').value || '-';
+
+    const amenities = [];
+    if (document.getElementById('has_balcony').checked) amenities.push('شرفة');
+    if (document.getElementById('has_tv').checked) amenities.push('تلفزيون');
+    if (document.getElementById('has_wifi').checked) amenities.push('واي فاي');
+    if (document.getElementById('has_ac').checked) amenities.push('تكييف');
+    if (document.getElementById('has_safe').checked) amenities.push('خزنة');
+
+    document.getElementById('summaryNumber').textContent = number;
+    document.getElementById('summaryType').textContent = type;
+    document.getElementById('summaryPrice').textContent = price ? `${price} ريال` : '-';
+    document.getElementById('summaryAmenities').textContent = amenities.length > 0 ? amenities.slice(0, 3).join('، ') + (amenities.length > 3 ? '...' : '') : 'لا توجد مرافق محددة';
+}
+
+// إضافة event listeners
+document.getElementById('room_number').addEventListener('input', updateSettingsSummary);
+document.getElementById('room_type').addEventListener('change', updateSettingsSummary);
+document.getElementById('price_per_night').addEventListener('input', updateSettingsSummary);
+document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+    checkbox.addEventListener('change', updateSettingsSummary);
+});
+
+// تحديث عند التحميل
+document.addEventListener('DOMContentLoaded', updateSettingsSummary);
+
+// التحقق من صحة البيانات
+document.querySelector('form').addEventListener('submit', function(e) {
+    const roomNumber = document.getElementById('room_number').value;
+    const roomType = document.getElementById('room_type').value;
+    const floor = document.getElementById('floor').value;
+    const pricePerNight = document.getElementById('price_per_night').value;
+
+    if (!roomNumber || !roomType || !floor || !pricePerNight) {
+        e.preventDefault();
+        alert('يرجى ملء جميع الحقول المطلوبة');
+        return;
+    }
+
+    if (parseFloat(pricePerNight) <= 0) {
+        e.preventDefault();
+        alert('السعر الأساسي يجب أن يكون أكبر من صفر');
+        return;
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}
+

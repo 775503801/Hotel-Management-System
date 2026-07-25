@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+
+{% block page_title %}إضافة مستخدم{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-person-plus"></i> إضافة مستخدم جديد</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                معلومات المستخدم
+            </div>
+            <div class="card-body">
+                <!-- Step 1: User Data Form -->
+                <form id="userForm" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" id="otpVerified" name="otp_verified" value="false">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="username" class="form-label">اسم المستخدم *</label>
+                            <input type="text" class="form-control" id="username" name="username" required>
+                            <div class="invalid-feedback" id="username-error"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">البريد الإلكتروني *</label>
+                            <input type="email" class="form-control" id="email" name="email" required>
+                            <div class="invalid-feedback" id="email-error"></div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="full_name" class="form-label">الاسم الكامل *</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" required>
+                            <div class="invalid-feedback" id="fullname-error"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label">رقم الهاتف (يمني) *</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" placeholder="7XXXXXXXX" maxlength="9" required>
+                            <div class="invalid-feedback" id="phone-error"></div>
+                            <small class="text-muted">يجب أن يبدأ بـ 7 (9 أرقام)</small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="role" class="form-label">الدور الوظيفي *</label>
+                            <select class="form-select" id="role" name="role" required>
+                                <option value="staff">موظف</option>
+                                <option value="receptionist">موظف استقبال</option>
+                                <option value="accountant">محاسب</option>
+                                <option value="admin">مدير نظام</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="password" class="form-label">كلمة المرور *</label>
+                            <input type="password" class="form-control" id="password" name="password" required minlength="8">
+                            <div class="invalid-feedback" id="password-error"></div>
+                            <small class="text-muted">8 أحرف على الأقل، حرف كبير + رقم + رمز</small>
+                        </div>
+                    </div>
+
+                    <!-- OTP Section -->
+                    <div id="otpSection" class="mb-3" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="bi bi-envelope"></i> تم إرسال رمز التحقق إلى البريد الإلكتروني
+                        </div>
+                        <div class="row align-items-end">
+                            <div class="col-md-6">
+                                <label for="otp" class="form-label">رمز التحقق OTP *</label>
+                                <input type="text" class="form-control" id="otp" name="otp" maxlength="6" placeholder="123456">
+                                <div class="invalid-feedback" id="otp-error"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <button type="button" class="btn btn-outline-primary" id="verifyOtpBtn">
+                                    <i class="bi bi-check-circle"></i> تحقق من الرمز
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" id="resendOtpBtn">
+                                    <i class="bi bi-arrow-clockwise"></i> إعادة إرسال
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-info" id="sendOtpBtn">
+                            <i class="bi bi-envelope"></i> إرسال رمز التحقق
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+                            <i class="bi bi-check-circle"></i> حفظ المستخدم
+                        </button>
+                        <a href="{{ url_for('users.list_users') }}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                معلومات الأدوار
+            </div>
+            <div class="card-body">
+                <h6>مدير النظام (Admin)</h6>
+                <p class="small">وصول كامل لجميع الوظائف</p>
+
+                <h6>موظف استقبال (Receptionist)</h6>
+                <p class="small">إدارة الحجوزات والعملاء والغرف</p>
+
+                <h6>محاسب (Accountant)</h6>
+                <p class="small">إدارة المدفوعات وعرض التقارير</p>
+
+                <h6>موظف (Staff)</h6>
+                <p class="small">عرض البيانات فقط</p>
+            </div>
+        </div>
+        
+        <!-- Validation Status Card -->
+        <div class="card mt-3">
+            <div class="card-header">حالة التحقق</div>
+            <div class="card-body">
+                <div id="validationStatus">
+                    <div class="mb-2"><span id="statusUsername">⏳</span> اسم المستخدم</div>
+                    <div class="mb-2"><span id="statusEmail">⏳</span> البريد الإلكتروني</div>
+                    <div class="mb-2"><span id="statusPhone">⏳</span> رقم الهاتف</div>
+                    <div class="mb-2"><span id="statusPassword">⏳</span> كلمة المرور</div>
+                    <div class="mb-2"><span id="statusOtp">⏳</span> رمز التحقق OTP</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const usernameInput = document.getElementById('username');
+    const emailInput = document.getElementById('email');
+    const phoneInput = document.getElementById('phone');
+    const passwordInput = document.getElementById('password');
+    const otpInput = document.getElementById('otp');
+    const sendOtpBtn = document.getElementById('sendOtpBtn');
+    const verifyOtpBtn = document.getElementById('verifyOtpBtn');
+    const resendOtpBtn = document.getElementById('resendOtpBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const otpSection = document.getElementById('otpSection');
+    
+    let validations = {
+        username: false,
+        email: false,
+        phone: false,
+        password: false,
+        otp: false
+    };
+    
+    let typingTimer;
+    const doneTypingInterval = 500; // time in ms
+    
+    function updateStatus(field, valid) {
+        const el = document.getElementById('status' + field.charAt(0).toUpperCase() + field.slice(1));
+        if(el) el.textContent = valid ? '✅' : '❌';
+        validations[field] = valid;
+        checkAllValid();
+    }
+    
+    function checkAllValid() {
+        const allValid = Object.values(validations).every(v => v);
+        submitBtn.disabled = !allValid;
+    }
+
+    // Server-side Availability Check
+    function checkServerAvailability() {
+        const username = usernameInput.value.trim();
+        const email = emailInput.value.trim();
+        
+        if (!username && !email) return;
+
+        fetch('{{ url_for("users.check_availability") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({username: username, email: email})
+        })
+        .then(response => response.json())
+        .then(data => {
+            // Checks only if regex passed first
+            
+            // Username Server Check
+            if (username && !data.username_available) {
+                usernameInput.classList.remove('is-valid');
+                usernameInput.classList.add('is-invalid');
+                document.getElementById('username-error').textContent = data.username_message;
+                updateStatus('username', false);
+            }
+            
+            // Email Server Check
+            if (email && !data.email_available) {
+                emailInput.classList.remove('is-valid');
+                emailInput.classList.add('is-invalid');
+                document.getElementById('email-error').textContent = data.email_message;
+                updateStatus('email', false);
+            }
+        })
+        .catch(err => console.error('Availability check failed', err));
+    }
+    
+    // Real-time Username Validation (Client + Server Trigger)
+    usernameInput.addEventListener('input', function() {
+        const val = this.value.trim();
+        const error = document.getElementById('username-error');
+        
+        clearTimeout(typingTimer);
+        
+        if (val.length < 3) {
+            this.classList.add('is-invalid');
+            error.textContent = 'اسم المستخدم يجب أن يكون 3 أحرف على الأقل';
+            updateStatus('username', false);
+        } else if (!/^[a-zA-Z0-9_]+$/.test(val)) {
+            this.classList.add('is-invalid');
+            error.textContent = 'يسمح فقط بالحروف الإنجليزية والأرقام و _';
+            updateStatus('username', false);
+        } else {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid'); // Tentatively valid
+            updateStatus('username', true);
+            
+            // Trigger Server Check
+            typingTimer = setTimeout(checkServerAvailability, doneTypingInterval);
+        }
+    });
+    
+    // Real-time Email Validation (Client + Server Trigger)
+    emailInput.addEventListener('input', function() {
+        const val = this.value.trim();
+        const error = document.getElementById('email-error');
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        
+        clearTimeout(typingTimer);
+
+        if (!emailRegex.test(val)) {
+            this.classList.add('is-invalid');
+            this.classList.remove('is-valid');
+            error.textContent = 'صيغة البريد الإلكتروني غير صحيحة';
+            updateStatus('email', false);
+        } else {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid'); // Tentatively valid
+            updateStatus('email', true);
+            
+            // Trigger Server Check
+            typingTimer = setTimeout(checkServerAvailability, doneTypingInterval);
+        }
+    });
+    
+    // Real-time Phone Validation (Yemeni)
+    phoneInput.addEventListener('input', function() {
+        const val = this.value.trim();
+        const error = document.getElementById('phone-error');
+        
+        this.value = val.replace(/\D/g, '');
+        
+        if (this.value.length > 0 && this.value[0] !== '7') {
+            this.classList.add('is-invalid');
+            error.textContent = 'أرقام الهواتف اليمنية تبدأ بالرقم 7';
+            updateStatus('phone', false);
+        } else if (this.value.length > 0 && this.value.length !== 9) {
+            this.classList.add('is-invalid');
+            error.textContent = 'رقم الهاتف يجب أن يكون 9 أرقام';
+            updateStatus('phone', false);
+        } else if (this.value.length === 9) {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+            updateStatus('phone', true);
+        } else {
+            this.classList.remove('is-invalid', 'is-valid');
+            updateStatus('phone', false);
+        }
+    });
+    
+    // Real-time Password Validation
+    passwordInput.addEventListener('input', function() {
+        const val = this.value;
+        const error = document.getElementById('password-error');
+        
+        let errors = [];
+        if (val.length < 8) errors.push('8 أحرف على الأقل');
+        if (!/[A-Z]/.test(val)) errors.push('حرف كبير');
+        if (!/[0-9]/.test(val)) errors.push('رقم');
+        if (!/[!@#$%^&*]/.test(val)) errors.push('رمز خاص (!@#$%^&*)');
+        
+        if (errors.length > 0) {
+            this.classList.add('is-invalid');
+            error.textContent = 'مطلوب: ' + errors.join('، ');
+            updateStatus('password', false);
+        } else {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+            updateStatus('password', true);
+        }
+    });
+    
+    // Send OTP
+    sendOtpBtn.addEventListener('click', function() {
+        const email = emailInput.value.trim();
+        if (!validations.email) {
+            alert('الرجاء التأكد من صحة وتوفر البريد الإلكتروني أولاً');
+            return;
+        }
+        
+        this.disabled = true;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> جاري الإرسال...';
+        
+        fetch('/users/send-otp', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ email: email })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                otpSection.style.display = 'block';
+                sendOtpBtn.style.display = 'none';
+                alert('تم إرسال رمز التحقق إلى ' + email);
+            } else {
+                alert(data.message || 'فشل إرسال الرمز');
+                this.disabled = false;
+                this.innerHTML = '<i class="bi bi-envelope"></i> إرسال رمز التحقق';
+            }
+        })
+        .catch(err => {
+            alert('خطأ في الاتصال');
+            this.disabled = false;
+            this.innerHTML = '<i class="bi bi-envelope"></i> إرسال رمز التحقق';
+        });
+    });
+    
+    // Verify OTP
+    verifyOtpBtn.addEventListener('click', function() {
+        const email = emailInput.value.trim();
+        const otp = otpInput.value.trim();
+        
+        if (otp.length !== 6) {
+            alert('الرمز يجب أن يكون 6 أرقام');
+            return;
+        }
+        
+        fetch('/users/verify-otp', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ email: email, otp: otp })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('otpVerified').value = 'true';
+                otpInput.classList.add('is-valid');
+                updateStatus('otp', true);
+                alert('✅ تم التحقق بنجاح!');
+                otpSection.classList.add('disabled-section'); // Visual cue
+            } else {
+                otpInput.classList.add('is-invalid');
+                document.getElementById('otp-error').textContent = data.message || 'رمز غير صحيح';
+                updateStatus('otp', false);
+            }
+        });
+    });
+    
+    // Resend OTP
+    resendOtpBtn.addEventListener('click', function() {
+        sendOtpBtn.click();
+    });
+});
+</script>
+{% endblock %}
+

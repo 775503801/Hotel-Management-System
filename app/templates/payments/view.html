@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block page_title %}تفاصيل الدفعة - {{ payment.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-receipt"></i> تفاصيل الدفعة</h1>
+        <p class="text-muted">رقم الفاتورة: <strong>{{ payment.invoice_number }}</strong></p>
+    </div>
+    <div>
+        <a href="{{ url_for('payments.list_payments') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> العودة للقائمة
+        </a>
+        <a href="{{ url_for('payments.invoice', payment_id=payment.id) }}" class="btn btn-primary" target="_blank">
+            <i class="bi bi-printer"></i> طباعة الفاتورة
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- معلومات الدفعة -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> معلومات الدفعة
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>بيانات الحجز</h6>
+                        <p><strong>رقم الحجز:</strong>
+                            <a href="{{ url_for('bookings.view_booking', booking_id=payment.booking.id) }}">
+                                {{ payment.booking.booking_number }}
+                            </a>
+                        </p>
+                        <p><strong>العميل:</strong> {{ payment.booking.customer.full_name }}</p>
+                        <p><strong>الغرفة:</strong> {{ payment.booking.room.room_number }}</p>
+                        <p><strong>تاريخ الحجز:</strong> {{ payment.booking.created_at.strftime('%Y-%m-%d') }}</p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6>بيانات الدفع</h6>
+                        <p><strong>رقم المعاملة:</strong> {{ payment.transaction_id }}</p>
+                        <p><strong>المبلغ:</strong> <span class="h5 text-primary">{{ "%.2f"|format(payment.amount) }}
+                                ريال</span></p>
+                        <p><strong>طريقة الدفع:</strong> {{ payment.get_payment_method_display() }}</p>
+                        <p><strong>تاريخ الدفع:</strong> {{ payment.payment_date.strftime('%Y-%m-%d %H:%M') }}</p>
+                        <p><strong>الحالة:</strong>
+                            {% if payment.status == 'completed' %}
+                            <span class="badge bg-success">مكتمل</span>
+                            {% elif payment.status == 'pending' %}
+                            <span class="badge bg-warning">معلق</span>
+                            {% elif payment.status == 'failed' %}
+                            <span class="badge bg-danger">فشل</span>
+                            {% elif payment.status == 'refunded' %}
+                            <span class="badge bg-info">مسترد</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                {% if payment.card_type %}
+                <hr>
+                <h6>معلومات البطاقة</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>نوع البطاقة:</strong> {{ payment.card_type }}</p>
+                        <p><strong>آخر 4 أرقام:</strong> ****{{ payment.card_last_four }}</p>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if payment.payment_reference %}
+                <hr>
+                <h6>مرجع الدفع</h6>
+                <p>{{ payment.payment_reference }}</p>
+                {% endif %}
+
+                {% if payment.notes %}
+                <hr>
+                <h6>الملاحظات</h6>
+                <p>{{ payment.notes }}</p>
+                {% endif %}
+
+                {% if payment.is_refunded %}
+                <hr>
+                <div class="alert alert-warning">
+                    <h6><i class="bi bi-arrow-counterclockwise"></i> معلومات الاسترداد</h6>
+                    <p><strong>المبلغ المسترد:</strong> {{ "%.2f"|format(payment.refund_amount) }} ريال</p>
+                    <p><strong>تاريخ الاسترداد:</strong> {{ payment.refund_date.strftime('%Y-%m-%d %H:%M') if
+                        payment.refund_date else 'غير محدد' }}</p>
+                    <p><strong>سبب الاسترداد:</strong> {{ payment.refund_reason or 'غير محدد' }}</p>
+                    {% if payment.refunded_by %}
+                    <p><strong>تم الاسترداد بواسطة:</strong> {{ payment.refunded_by.full_name }}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- إجراءات إضافية -->
+        {% if current_user.is_admin() and payment.status == 'completed' and not payment.is_refunded %}
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> الإجراءات
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>تحذير:</strong> الاسترداد لا يمكن التراجع عنه. تأكد من صحة البيانات قبل المتابعة.
+                </div>
+
+                <form method="POST" action="{{ url_for('payments.refund_payment', payment_id=payment.id) }}"
+                    onsubmit="return confirm('هل أنت متأكد من رغبتك في استرداد هذه الدفعة؟')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="refund_amount" class="form-label">مبلغ الاسترداد</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="refund_amount" name="refund_amount"
+                                    step="0.01" min="0.01" max="{{ payment.amount }}" required
+                                    value="{{ payment.amount }}">
+                                <span class="input-group-text">ريال</span>
+                            </div>
+                            <small class="form-text text-muted">الحد الأقصى: {{ "%.2f"|format(payment.amount) }}
+                                ريال</small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="refund_reason" class="form-label">سبب الاسترداد *</label>
+                        <textarea class="form-control" id="refund_reason" name="refund_reason" rows="3" required
+                            placeholder="يرجى تحديد سبب الاسترداد..."></textarea>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-arrow-counterclockwise"></i> استرداد الدفعة
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- الملخص والمعلومات -->
+    <div class="col-md-4">
+        <!-- ملخص الماليات -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-calculator"></i> الملخص المالي
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-12 mb-3">
+                        <div class="h3 text-primary">{{ "%.2f"|format(payment.amount) }} ريال</div>
+                        <small class="text-muted">مبلغ الدفعة</small>
+                    </div>
+                </div>
+
+                {% if payment.is_refunded %}
+                <hr>
+                <div class="row text-center">
+                    <div class="col-12 mb-3">
+                        <div class="h4 text-danger">-{{ "%.2f"|format(payment.refund_amount) }} ريال</div>
+                        <small class="text-muted">المبلغ المسترد</small>
+                    </div>
+                </div>
+
+                <div class="row text-center">
+                    <div class="col-12">
+                        <div class="h4 text-warning">
+                            {{ "%.2f"|format(payment.amount - payment.refund_amount) }} ريال
+                        </div>
+                        <small class="text-muted">المبلغ الصافي</small>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- معلومات النظام -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> معلومات النظام
+            </div>
+            <div class="card-body">
+                <p><strong>تاريخ الإنشاء:</strong><br>{{ payment.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                {% if payment.processed_by %}
+                <p><strong>تم المعالجة بواسطة:</strong><br>{{ payment.processed_by.full_name }}</p>
+                {% endif %}
+                <p><strong>رقم المعاملة:</strong><br><code>{{ payment.transaction_id }}</code></p>
+            </div>
+        </div>
+
+        <!-- إدارة الفاتورة الإلكترونية -->
+        <div class="card mb-4 border-info">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-envelope-check"></i> الفاتورة الإلكترونية
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">يمكنك تعديل البريد الإلكتروني أدناه لإعادة إرسال الإيصال فوراً للعميل.
+                </p>
+                <form action="{{ url_for('payments.resend_receipt', payment_id=payment.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label for="email" class="form-label small">البريد الإلكتروني للعميل:</label>
+                        <input type="email" name="email" id="email" class="form-control form-control-sm"
+                            value="{{ payment.booking.customer.email or '' }}" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-info btn-sm text-white">
+                            <i class="bi bi-send"></i> إعادة إرسال الفاتورة
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- روابط سريعة -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-link"></i> روابط سريعة
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('bookings.view_booking', booking_id=payment.booking.id) }}"
+                        class="btn btn-outline-primary">
+                        <i class="bi bi-calendar-check"></i> عرض الحجز
+                    </a>
+                    <a href="{{ url_for('customers.view_customer', customer_id=payment.booking.customer.id) }}"
+                        class="btn btn-outline-success">
+                        <i class="bi bi-person"></i> عرض العميل
+                    </a>
+                    <a href="{{ url_for('payments.invoice', payment_id=payment.id) }}" class="btn btn-outline-secondary"
+                        target="_blank">
+                        <i class="bi bi-printer"></i> طباعة الفاتورة
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>{% block title %}نظام إدارة الفنادق الفاخر{% endblock %}</title>
+
+    <!-- CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #1a1a2e;
+            --accent-color: #c5a059;
+            --text-color: #333;
+            --bg-color: #f8f9fa;
+            --sidebar-width: 280px;
+        }
+
+        * {
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            height: 100vh;
+            width: var(--sidebar-width);
+            background: linear-gradient(135deg, var(--primary-color), #16213e);
+            color: white;
+            overflow-y: auto;
+            box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+        }
+
+        .sidebar-brand {
+            padding: 25px 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(197, 160, 89, 0.2);
+        }
+
+        .sidebar-brand h3 {
+            color: var(--accent-color);
+            font-weight: 700;
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .sidebar-nav {
+            padding: 20px 0;
+        }
+
+        .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 12px 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            text-decoration: none;
+            transition: all 0.3s;
+            border-right: 3px solid transparent;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(197, 160, 89, 0.1);
+            color: var(--accent-color);
+            border-right-color: var(--accent-color);
+        }
+
+        .nav-link i {
+            font-size: 1.2rem;
+            width: 25px;
+        }
+
+        .main-content {
+            margin-right: var(--sidebar-width);
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .top-navbar {
+            background: white;
+            padding: 15px 30px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+        }
+
+        .content-area {
+            padding: 30px;
+        }
+
+        .page-header {
+            margin-bottom: 30px;
+        }
+
+        .page-header h1 {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 2rem;
+            margin: 0;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            margin-bottom: 25px;
+        }
+
+        .card-header {
+            background: white;
+            border-bottom: 2px solid var(--accent-color);
+            padding: 20px;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .btn-primary {
+            background: var(--accent-color);
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background: #a88849;
+        }
+
+        .alert {
+            border-radius: 10px;
+            border: none;
+            padding: 15px 20px;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .table {
+            background: white;
+        }
+
+        .table th {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            padding: 10px 15px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 0.2rem rgba(197, 160, 89, 0.25);
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            border-right: 4px solid var(--accent-color);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .stat-label {
+            color: #777;
+            font-size: 0.95rem;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(100%);
+                transition: transform 0.3s;
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-right: 0;
+            }
+        }
+
+        /* إشعارات */
+        .notification-dropdown .badge {
+            font-size: 0.7rem;
+            padding: 0.2em 0.5em;
+        }
+
+        .notification-menu .dropdown-item {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            margin: 2px 8px;
+            transition: all 0.2s;
+        }
+
+        .notification-menu .dropdown-item:hover {
+            background-color: var(--light-bg);
+        }
+
+        .notification-item {
+            border-left: 3px solid;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .notification-item.unread {
+            background: rgba(197, 160, 89, 0.1);
+            border-left-color: var(--accent-color);
+        }
+
+        .notification-item.info {
+            border-left-color: #17a2b8;
+        }
+
+        .notification-item.success {
+            border-left-color: #28a745;
+        }
+
+        .notification-item.warning {
+            border-left-color: #ffc107;
+        }
+
+        .notification-item.danger {
+            border-left-color: #dc3545;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .notification-message {
+            font-size: 0.8rem;
+            color: #666;
+            margin-bottom: 0.25rem;
+        }
+
+        .notification-time {
+            font-size: 0.75rem;
+            color: #999;
+        }
+
+        /* نظام الإشعارات الداخلي */
+        .internal-toast {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            margin-bottom: 10px;
+            min-width: 300px;
+            max-width: 400px;
+            animation: slideInRight 0.3s ease-out;
+        }
+
+        .internal-toast.success {
+            border-left: 4px solid #28a745;
+        }
+
+        .internal-toast.error {
+            border-left: 4px solid #dc3545;
+        }
+
+        .internal-toast.warning {
+            border-left: 4px solid #ffc107;
+        }
+
+        .internal-toast.info {
+            border-left: 4px solid #17a2b8;
+        }
+
+        .internal-toast .toast-body {
+            padding: 15px;
+            font-size: 0.9rem;
+        }
+
+        .internal-toast .toast-header {
+            background: transparent;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            padding: 8px 15px;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .fade-out {
+            animation: fadeOut 0.3s ease-out forwards;
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    {% if current_user.is_authenticated %}
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <h3><i class="bi bi-building"></i> نظام الفندق</h3>
+            <small class="text-muted">إدارة فاخرة متكاملة</small>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('dashboard.index') }}"
+                class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                <i class="bi bi-speedometer2"></i>
+                <span>لوحة التحكم</span>
+            </a>
+
+            {% if current_user.can_manage_bookings() %}
+            <a href="{{ url_for('bookings.list_bookings') }}"
+                class="nav-link {% if request.blueprint == 'bookings' %}active{% endif %}">
+                <i class="bi bi-calendar-check"></i>
+                <span>الحجوزات</span>
+            </a>
+            {% endif %}
+
+            {% if current_user.role in ['admin', 'receptionist', 'accountant'] %}
+            <a href="{{ url_for('rooms.list_rooms') }}"
+                class="nav-link {% if request.endpoint == 'rooms.list_rooms' %}active{% endif %}">
+                <i class="bi bi-door-closed"></i>
+                <span>الغرف</span>
+            </a>
+            {% endif %}
+
+            {% if current_user.has_permission('view_housekeeping') %}
+            <a href="{{ url_for('rooms.housekeeping') }}"
+                class="nav-link {% if request.endpoint == 'rooms.housekeeping' %}active{% endif %}">
+                <i class="bi bi-stars"></i>
+                <span>خدمات الغرف</span>
+            </a>
+            {% endif %}
+
+            {% if current_user.has_permission('view_service_requests') %}
+            <a href="{{ url_for('hotel_services.list_requests') }}"
+                class="nav-link {% if request.blueprint == 'hotel_services' and request.endpoint == 'hotel_services.list_requests' %}active{% endif %}">
+                <i class="bi bi-bell-fill text-warning"></i>
+                <span>طلبات الخدمات</span>
+            </a>
+            {% endif %}
+            
+            {% if current_user.has_permission('manage_service_items') %}
+            <a href="{{ url_for('hotel_services.list_items') }}"
+                class="nav-link {% if request.blueprint == 'hotel_services' and request.endpoint == 'hotel_services.list_items' %}active{% endif %}">
+                <i class="bi bi-menu-button-wide"></i>
+                <span>قائمة الطعام والخدمات</span>
+            </a>
+            {% endif %}
+
+            {% if current_user.has_permission('view_smart_entry') %}
+            <a href="{{ url_for('smart_entry.index') }}"
+                class="nav-link {% if request.blueprint == 'smart_entry' %}active{% endif %}">
+                <i class="bi bi-key"></i>
+                <span>الدخول الذكي</span>
+            </a>
+            {% endif %}
+
+            {% if current_user.role in ['admin', 'receptionist', 'accountant'] %}
+            <a href="{{ url_for('customers.list_customers') }}"
+                class="nav-link {% if request.blueprint == 'customers' %}active{% endif %}">
+                <i class="bi bi-people"></i>
+                <span>العملاء</span>
+            </a>
+            {% endif %}
+
+            {% if current_user.can_manage_payments() %}
+            <a href="{{ url_for('payments.list_payments') }}"
+                class="nav-link {% if request.blueprint == 'payments' %}active{% endif %}">
+                <i class="bi bi-cash-stack"></i>
+                <span>المدفوعات</span>
+            </a>
+            {% endif %}
+
+            {% if current_user.can_view_reports() %}
+            <a href="{{ url_for('reports.index') }}"
+                class="nav-link {% if request.blueprint == 'reports' %}active{% endif %}">
+                <i class="bi bi-graph-up"></i>
+                <span>التقارير</span>
+            </a>
+            {% endif %}
+
+            {% if current_user.has_permission('view_surveillance') %}
+            <a href="{{ url_for('surveillance.dashboard') }}"
+                class="nav-link {% if request.blueprint == 'surveillance' %}active{% endif %}">
+                <i class="bi bi-camera-video"></i>
+                <span>المراقبة</span>
+            </a>
+            {% endif %}
+
+            {% if current_user.can_manage_users() %}
+            <a href="{{ url_for('users.list_users') }}"
+                class="nav-link {% if request.blueprint == 'users' %}active{% endif %}">
+                <i class="bi bi-person-gear"></i>
+                <span>المستخدمين</span>
+            </a>
+            {% endif %}
+
+            {% if current_user.can_view_audit_logs() %}
+            <a href="{{ url_for('audit.list_logs') }}"
+                class="nav-link {% if request.blueprint == 'audit' %}active{% endif %}">
+                <i class="bi bi-shield-check"></i>
+                <span>سجلات التدقيق</span>
+            </a>
+            {% endif %}
+
+            {% if current_user.has_permission('view_soc') %}
+            <a href="{{ url_for('monitoring.soc_dashboard') }}"
+                class="nav-link {% if request.endpoint == 'monitoring.soc_dashboard' %}active{% endif %}">
+                <i class="bi bi-activity"></i>
+                <span>غرفة العمليات (SOC)</span>
+            </a>
+            {% endif %}
+
+
+            {% if current_user.is_admin() %}
+            <a href="{{ url_for('system_settings.index') }}"
+                class="nav-link {% if request.blueprint == 'system_settings' %}active{% endif %}">
+                <i class="bi bi-gear"></i>
+                <span>إعدادات النظام</span>
+            </a>
+            {% endif %}
+
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 20px 25px;">
+
+            <a href="{{ url_for('auth.change_password') }}" class="nav-link">
+                <i class="bi bi-key"></i>
+                <span>تغيير كلمة المرور</span>
+            </a>
+
+            <a href="{{ url_for('auth.logout') }}" class="nav-link">
+                <i class="bi bi-box-arrow-left"></i>
+                <span>تسجيل الخروج</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="top-navbar">
+            <div>
+                <h5 class="mb-0">{% block page_title %}لوحة التحكم{% endblock %}</h5>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <!-- إشعارات -->
+                {% if current_user.is_admin() %}
+                <div class="notification-dropdown">
+                    <button class="btn btn-link position-relative" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-bell" style="font-size: 1.2rem; color: var(--primary-color);"></i>
+                        <span id="notification-badge"
+                            class="badge bg-danger position-absolute top-0 start-100 translate-middle"
+                            style="display: none;">0</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end notification-menu"
+                        style="width: 350px; max-height: 400px; overflow-y: auto;">
+                        <li>
+                            <h6 class="dropdown-header">الإشعارات</h6>
+                        </li>
+                        <li>
+                            <div id="notification-list" class="px-3 py-2">
+                                <div class="text-center text-muted py-3">
+                                    <i class="bi bi-bell-slash"></i><br>
+                                    <small>لا توجد إشعارات جديدة</small>
+                                </div>
+                            </div>
+                        </li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li><a class="dropdown-item text-center" href="{{ url_for('system_settings.notifications') }}">
+                                <i class="bi bi-eye"></i> عرض جميع الإشعارات
+                            </a></li>
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- معلومات المستخدم -->
+                <div class="user-info">
+                    <div>
+                        <div class="fw-bold">{{ current_user.full_name }}</div>
+                        <small class="text-muted">{{ current_user.get_role_display() }}</small>
+                    </div>
+                    <div class="user-avatar">
+                        {{ current_user.full_name[0] }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show"
+                role="alert">
+                <i
+                    class="bi bi-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' if category == 'warning' else 'info-circle' }}"></i>
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <!-- نظام الإشعارات الداخلي -->
+            <div id="internal-notifications" class="position-fixed top-0 end-0 p-3" style="z-index: 1060;">
+                <!-- الإشعارات ستظهر هنا -->
+            </div>
+
+            <!-- Modal للإشعارات المهمة -->
+            <div class="modal fade" id="notificationModal" tabindex="-1" aria-labelledby="notificationModalLabel"
+                aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="notificationModalLabel">إشعار</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                        </div>
+                        <div class="modal-body" id="notificationModalBody">
+                            <!-- محتوى الإشعار -->
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                            <button type="button" class="btn btn-primary" id="notificationModalAction"
+                                style="display: none;">موافق</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page Content -->
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+    {% else %}
+    <!-- For non-authenticated pages -->
+    {% block standalone_content %}{% endblock %}
+    {% endif %}
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    {% if current_user.is_authenticated and current_user.is_admin() %}
+    <!-- إشعارات -->
+    <script>
+        // تحديث الإشعارات
+        function updateNotifications() {
+            fetch('/settings/api/notifications/recent')
+                .then(response => response.json())
+                .then(data => {
+                    const notificationList = document.getElementById('notification-list');
+                    const badge = document.getElementById('notification-badge');
+
+                    if (data.notifications && data.notifications.length > 0) {
+                        let unreadCount = 0;
+                        let html = '';
+
+                        data.notifications.forEach(notification => {
+                            const isUnread = !notification.is_read;
+                            if (isUnread) unreadCount++;
+
+                            const typeClass = notification.type || 'info';
+                            const unreadClass = isUnread ? 'unread' : '';
+
+                            html += `
+                                <div class="notification-item ${unreadClass} ${typeClass}" onclick="markAsRead(${notification.id})">
+                                    <div class="notification-title">${notification.title}</div>
+                                    <div class="notification-message">${notification.message}</div>
+                                    <div class="notification-time">${formatTime(notification.created_at)}</div>
+                                </div>
+                            `;
+                        });
+
+                        notificationList.innerHTML = html;
+
+                        if (unreadCount > 0) {
+                            badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+                            badge.style.display = 'inline-block';
+                        } else {
+                            badge.style.display = 'none';
+                        }
+                    } else {
+                        notificationList.innerHTML = `
+                            <div class="text-center text-muted py-3">
+                                <i class="bi bi-bell-slash"></i><br>
+                                <small>لا توجد إشعارات جديدة</small>
+                            </div>
+                        `;
+                        badge.style.display = 'none';
+                    }
+                })
+                .catch(error => console.error('Error loading notifications:', error));
+        }
+
+        // تحديد إشعار كمقروء
+        function markAsRead(notificationId) {
+            fetch(`/settings/notifications/mark-read/${notificationId}`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                }
+            })
+                .then(response => {
+                    if (response.ok) {
+                        updateNotifications();
+                    }
+                })
+                .catch(error => console.error('Error marking notification as read:', error));
+        }
+
+        // تنسيق الوقت
+        function formatTime(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diff = now - date;
+
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+
+            if (minutes < 1) return 'الآن';
+            if (minutes < 60) return `منذ ${minutes} دقيقة`;
+            if (hours < 24) return `منذ ${hours} ساعة`;
+            if (days < 7) return `منذ ${days} يوم`;
+            return date.toLocaleDateString('ar-SA');
+        }
+
+        // نظام تنبيهات طلبات الخدمة اللحظي للموظفين
+        let lastRequestCount = -1;
+        function checkLiveServiceRequests() {
+            fetch('/services-manage/api/check-new')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.count > 0) {
+                        // إذا كان هناك زيادة في الطلبات أو أول مرة يتم الفحص
+                        if (lastRequestCount !== -1 && data.count > lastRequestCount) {
+                            InternalNotifications.warning(
+                                `يوجد طلب خدمة جديد قيد الانتظار! (إجمالي: ${data.count})`,
+                                'تنبيه: طلب جديد',
+                                10000
+                            );
+                            // تشغيل صوت تنبيه بسيط
+                            try {
+                                const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+                                audio.play();
+                            } catch (e) {
+                                console.log("Audio play blocked by browser");
+                            }
+                        }
+                        
+                        // تحديث أي عداد موجود في القائمة الجانبية (اختياري)
+                        const bellIcon = document.querySelector('.bi-bell-fill');
+                        if (bellIcon) {
+                            let badge = bellIcon.parentElement.querySelector('.badge');
+                            if (!badge) {
+                                badge = document.createElement('span');
+                                badge.className = 'badge bg-danger ms-auto';
+                                bellIcon.parentElement.appendChild(badge);
+                            }
+                            badge.textContent = data.count;
+                        }
+                    } else {
+                        // مسح الشارة إذا لم توجد طلبات
+                        const badge = document.querySelector('.nav-link .bi-bell-fill + .badge');
+                        if (badge) badge.remove();
+                    }
+                    lastRequestCount = data.count;
+                })
+                .catch(error => console.error('Error checking live requests:', error));
+        }
+
+        // تحديث الإشعارات عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function () {
+            updateNotifications();
+            // تحديث كل 30 ثانية
+            setInterval(updateNotifications, 30000);
+            
+            // تفعيل تنبيهات الخدمة فقط للموظفين المخولين
+            {% if current_user.has_permission('manage_service_requests') %}
+                checkLiveServiceRequests();
+                setInterval(checkLiveServiceRequests, 20000); // فحص كل 20 ثانية
+            {% endif %}
+        });
+
+        // نظام الإشعارات الداخلي
+        class InternalNotifications {
+            static show(message, type = 'info', title = '', duration = 5000) {
+                const container = document.getElementById('internal-notifications');
+                const toastId = 'toast-' + Date.now();
+
+                const toast = document.createElement('div');
+                toast.className = `toast internal-toast ${type}`;
+                toast.id = toastId;
+                toast.innerHTML = `
+                    <div class="toast-header">
+                        <i class="bi bi-${type === 'success' ? 'check-circle' :
+                        type === 'error' ? 'x-circle' :
+                            type === 'warning' ? 'exclamation-triangle' :
+                                'info-circle'} me-2"></i>
+                        <strong class="me-auto">${title || (type === 'success' ? 'نجح' :
+                        type === 'error' ? 'خطأ' :
+                            type === 'warning' ? 'تحذير' : 'معلومات')}</strong>
+                        <button type="button" class="btn-close" onclick="InternalNotifications.hide('${toastId}')"></button>
+                    </div>
+                    <div class="toast-body">
+                        ${message}
+                    </div>
+                `;
+
+                container.appendChild(toast);
+
+                // إخفاء تلقائي
+                if (duration > 0) {
+                    setTimeout(() => {
+                        this.hide(toastId);
+                    }, duration);
+                }
+
+                return toastId;
+            }
+
+            static showModal(message, title = 'إشعار', type = 'info', actionCallback = null) {
+                const modal = new bootstrap.Modal(document.getElementById('notificationModal'));
+                const modalTitle = document.getElementById('notificationModalLabel');
+                const modalBody = document.getElementById('notificationModalBody');
+                const modalAction = document.getElementById('notificationModalAction');
+
+                modalTitle.innerHTML = `<i class="bi bi-${type === 'success' ? 'check-circle' :
+                    type === 'error' ? 'x-circle' :
+                        type === 'warning' ? 'exclamation-triangle' :
+                            'info-circle'} me-2"></i>${title}`;
+                modalBody.innerHTML = message;
+
+                if (actionCallback) {
+                    modalAction.style.display = 'block';
+                    modalAction.onclick = () => {
+                        actionCallback();
+                        modal.hide();
+                    };
+                } else {
+                    modalAction.style.display = 'none';
+                }
+
+                modal.show();
+            }
+
+            static hide(toastId) {
+                const toast = document.getElementById(toastId);
+                if (toast) {
+                    toast.classList.add('fade-out');
+                    setTimeout(() => {
+                        toast.remove();
+                    }, 300);
+                }
+            }
+
+            static success(message, title = 'نجح', duration = 5000) {
+                return this.show(message, 'success', title, duration);
+            }
+
+            static error(message, title = 'خطأ', duration = 7000) {
+                return this.show(message, 'error', title, duration);
+            }
+
+            static warning(message, title = 'تحذير', duration = 6000) {
+                return this.show(message, 'warning', title, duration);
+            }
+
+            static info(message, title = 'معلومات', duration = 5000) {
+                return this.show(message, 'info', title, duration);
+            }
+
+            static confirm(message, title = 'تأكيد', callback) {
+                return this.showModal(message, title, 'warning', callback);
+            }
+        }
+
+        // جعل النظام متوفراً عالمياً
+        window.InternalNotifications = InternalNotifications;
+    </script>
+    {% endif %}
+
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>
